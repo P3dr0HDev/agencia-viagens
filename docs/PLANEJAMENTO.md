@@ -18,15 +18,15 @@ Uma agência precisa organizar **destinos** e **pacotes turísticos**, além dos
 - [x] Rotas internas protegidas (simulação)
 - [x] Dashboard e menu de navegação
 
-### Três cadastros completos (Clientes ✅, Destinos ✅, Pacotes)
-- [ ] Inclusão, alteração e exclusão
-- [ ] Listagem, pesquisa e filtros
-- [ ] Validação dos campos
+### Três cadastros completos (Clientes ✅, Destinos ✅, Pacotes ✅)
+- [x] Inclusão, alteração e exclusão
+- [x] Listagem, pesquisa e filtros
+- [x] Validação dos campos
 
 ### Integração externa
-- [ ] Consulta à API nas três telas
-- [ ] Loading, mensagens de erro e sucesso
-- [ ] Aproveitar os dados retornados
+- [x] Consulta à API nas três telas
+- [x] Loading, mensagens de erro e sucesso
+- [x] Aproveitar os dados retornados
 
 ### Interface e persistência
 - [ ] Layout responsivo e acessível
@@ -34,7 +34,7 @@ Uma agência precisa organizar **destinos** e **pacotes turísticos**, além dos
 - [ ] LocalStorage para dados fictícios (sem backend, sem banco)
 
 ### Demonstrações exigidas
-- [ ] Consultar um país e mostrar a previsão do tempo associada a um destino
+- [x] Consultar um país e mostrar a previsão do tempo associada a um destino
 - [x] Cadastrar um cliente, informar o CEP e preencher o endereço automaticamente
 
 ### Desafio opcional
@@ -167,5 +167,5 @@ agencia-viagens/
 - Ao salvar um destino, a cidade é localizada pela Open-Meteo Geocoding (valida a cidade e guarda lat/long).
 - Destino usado em algum pacote não pode ser excluído.
 
-### Em aberto ❓
-- Pacote vinculado a cliente (reserva) ou só catálogo?
+- Pacote é **catálogo** da agência (não vinculado a cliente); reservas ficam como melhoria futura.
+- Pacotes de exemplo usam datas relativas ao dia da primeira execução, para estarem sempre no futuro.

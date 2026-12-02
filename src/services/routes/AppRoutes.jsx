@@ -3,11 +3,13 @@ import Layout from '../../components/Layout'
 import RotaPrivada from '../../components/RotaPrivada'
 import Login from '../../pages/Login'
 import Dashboard from '../../pages/Dashboard'
-import EmConstrucao from '../../pages/EmConstrucao'
 import Clientes from '../../pages/Clientes'
 import ClienteForm from '../../pages/ClienteForm'
 import Destinos from '../../pages/Destinos'
 import DestinoForm from '../../pages/DestinoForm'
+import Pacotes from '../../pages/Pacotes'
+import PacoteForm from '../../pages/PacoteForm'
+import PacoteDetalhe from '../../pages/PacoteDetalhe'
 import NaoEncontrado from '../../pages/NaoEncontrado'
 
 export default function AppRoutes() {
@@ -26,7 +28,10 @@ export default function AppRoutes() {
           <Route path="/destinos" element={<Destinos />} />
           <Route path="/destinos/novo" element={<DestinoForm />} />
           <Route path="/destinos/:id/editar" element={<DestinoForm />} />
-          <Route path="/pacotes/*" element={<EmConstrucao titulo="Pacotes" />} />
+          <Route path="/pacotes" element={<Pacotes />} />
+          <Route path="/pacotes/novo" element={<PacoteForm />} />
+          <Route path="/pacotes/:id" element={<PacoteDetalhe />} />
+          <Route path="/pacotes/:id/editar" element={<PacoteForm />} />
           <Route path="*" element={<NaoEncontrado />} />
         </Route>
       </Route>

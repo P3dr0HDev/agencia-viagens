@@ -470,3 +470,99 @@ button:disabled {
     margin-bottom: 12px;
   }
 }
+
+/* ---------- Pacotes ---------- */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.filtros-pacotes {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.limpar-filtros {
+  margin-bottom: 12px;
+}
+
+.destino-celula {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.destino-escolhido {
+  margin-bottom: 12px;
+}
+
+.campo textarea {
+  resize: vertical;
+}
+
+.duracao {
+  margin-top: 0;
+}
+
+.previsao-atual {
+  margin: 0 0 8px;
+}
+
+.previsao-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.previsao-dias li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  font-size: 0.875rem;
+}
+
+.previsao-data {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.detalhe {
+  margin-bottom: 16px;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.dados dt {
+  font-weight: 700;
+}
+
+.dados dd {
+  margin: 0;
+}
+
+.preco {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .dados {
+    grid-template-columns: 1fr;
+  }
+
+  .dados dd {
+    margin-bottom: 8px;
+  }
+}

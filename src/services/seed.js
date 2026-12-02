@@ -1,4 +1,5 @@
-import { gravar, novoId } from './storage'
+import { gravar, ler, novoId } from './storage'
+import { hojeIso, somarDias } from '../interfaces/pacote'
 
 // Dados FICTÍCIOS para a demonstração. Só são gravados se a coleção ainda não existir
 // no LocalStorage (apagar uma coleção inteira e recarregar a página recria os exemplos).
@@ -100,6 +101,45 @@ const DESTINOS = [
   },
 ]
 
+// Pacotes de exemplo com datas relativas a hoje, para estarem sempre no futuro.
+function pacotesExemplo() {
+  const hoje = hojeIso()
+  const periodo = (inicioEmDias, dias) => ({
+    dataInicio: somarDias(hoje, inicioEmDias),
+    dataFim: somarDias(hoje, inicioEmDias + dias - 1),
+  })
+  return [
+    {
+      nome: 'Paris Clássica',
+      destinoId: 'destino-paris',
+      ...periodo(30, 7),
+      preco: 12900,
+      descricao: 'Aéreo + hotel no centro, passeio pelo Sena e ingresso para o Louvre.',
+    },
+    {
+      nome: 'Buenos Aires Gastronômica',
+      destinoId: 'destino-buenos-aires',
+      ...periodo(15, 5),
+      preco: 4590,
+      descricao: 'Roteiro de parrillas, show de tango e city tour.',
+    },
+    {
+      nome: 'Lisboa e Arredores',
+      destinoId: 'destino-lisboa',
+      ...periodo(45, 10),
+      preco: 10800,
+      descricao: 'Lisboa, Sintra e Cascais com guia em português.',
+    },
+    {
+      nome: 'Kyoto Tradicional',
+      destinoId: 'destino-kyoto',
+      ...periodo(60, 12),
+      preco: 21500,
+      descricao: 'Templos, cerimônia do chá e trem-bala até Tóquio.',
+    },
+  ]
+}
+
 function semearColecao(colecao, itens) {
   if (localStorage.getItem(`travel:${colecao}`) !== null) return
   const agora = new Date().toISOString()
@@ -112,4 +152,8 @@ function semearColecao(colecao, itens) {
 export function semearDados() {
   semearColecao('clientes', CLIENTES)
   semearColecao('destinos', DESTINOS)
+  // Só cria pacotes de exemplo se os destinos de exemplo existirem.
+  const destinos = ler('destinos')
+  const exemplos = pacotesExemplo().filter((p) => destinos.some((d) => d.id === p.destinoId))
+  semearColecao('pacotes', exemplos)
 }
