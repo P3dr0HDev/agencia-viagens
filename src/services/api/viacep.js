@@ -1,27 +1,23 @@
 import axios from 'axios'
 
+// Instância do Axios com o endereço base da API (vem do arquivo .env)
 const viacep = axios.create({
-  baseURL: import.meta.env.VITE_VIACEP_URL || 'https://viacep.com.br/ws',
-  timeout: 10000,
+  baseURL: import.meta.env.VITE_VIACEP_URL,
 })
 
-// Busca o endereço de um CEP. Lança erro com mensagem amigável se não existir.
-export async function buscarCep(cep) {
-  const somenteNumeros = String(cep).replace(/\D/g, '')
-  if (somenteNumeros.length !== 8) {
-    throw new Error('O CEP precisa ter 8 dígitos.')
-  }
+// Busca o endereço de um CEP (só números, 8 dígitos)
+export const buscarCep = async (cep) => {
+  const resposta = await viacep.get('/' + cep + '/json/')
 
-  const { data } = await viacep.get(`/${somenteNumeros}/json/`)
-  if (data.erro) {
+  // O ViaCEP responde { erro: true } quando o CEP não existe
+  if (resposta.data.erro) {
     throw new Error('CEP não encontrado.')
   }
 
   return {
-    cep: data.cep,
-    logradouro: data.logradouro,
-    bairro: data.bairro,
-    cidade: data.localidade,
-    uf: data.uf,
+    logradouro: resposta.data.logradouro,
+    bairro: resposta.data.bairro,
+    cidade: resposta.data.localidade,
+    uf: resposta.data.uf,
   }
 }

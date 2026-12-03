@@ -1,56 +1,46 @@
-// CRUD genérico sobre o LocalStorage. Cada coleção fica em uma chave "travel:<nome>".
+// Funções para salvar os cadastros no LocalStorage do navegador.
+// Cada cadastro fica em uma chave: "travel:clientes", "travel:destinos" e "travel:pacotes".
 const PREFIXO = 'travel:'
 
-export function ler(colecao, padrao = []) {
-  try {
-    const bruto = localStorage.getItem(PREFIXO + colecao)
-    return bruto ? JSON.parse(bruto) : padrao
-  } catch {
-    return padrao
+// Lê a lista salva (ou uma lista vazia se ainda não existir nada)
+export const listarItens = (colecao) => {
+  const texto = localStorage.getItem(PREFIXO + colecao)
+  if (texto) {
+    return JSON.parse(texto)
   }
+  return []
 }
 
-export function gravar(colecao, valor) {
-  localStorage.setItem(PREFIXO + colecao, JSON.stringify(valor))
+// Salva a lista inteira (o LocalStorage só guarda texto, por isso o JSON.stringify)
+export const salvarItens = (colecao, itens) => {
+  localStorage.setItem(PREFIXO + colecao, JSON.stringify(itens))
 }
 
-export function remover(colecao) {
-  localStorage.removeItem(PREFIXO + colecao)
+// Cria um id simples a partir da data/hora atual + um número aleatório
+export const novoId = () => {
+  return Date.now().toString() + Math.floor(Math.random() * 1000)
 }
 
-export function novoId() {
-  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())
+export const buscarItem = (colecao, id) => {
+  return listarItens(colecao).find((item) => item.id === id)
 }
 
-export function listar(colecao) {
-  return ler(colecao)
+// Adiciona um item novo no fim da lista
+export const criarItem = (colecao, dados) => {
+  dados.id = novoId()
+  salvarItens(colecao, [...listarItens(colecao), dados])
 }
 
-export function buscarPorId(colecao, id) {
-  return ler(colecao).find((item) => item.id === id) || null
+// Troca o item que tem esse id pelos dados novos
+export const atualizarItem = (colecao, id, dados) => {
+  dados.id = id
+  const itens = listarItens(colecao).map((item) => (item.id === id ? dados : item))
+  salvarItens(colecao, itens)
 }
 
-export function criar(colecao, dados) {
-  const item = { ...dados, id: novoId(), criadoEm: new Date().toISOString() }
-  gravar(colecao, [...ler(colecao), item])
-  return item
-}
+// Remove o item que tem esse id
 
-export function atualizar(colecao, id, dados) {
-  let atualizado = null
-  const itens = ler(colecao).map((item) => {
-    if (item.id !== id) return item
-    atualizado = { ...item, ...dados, id, atualizadoEm: new Date().toISOString() }
-    return atualizado
-  })
-  if (!atualizado) throw new Error('Registro não encontrado.')
-  gravar(colecao, itens)
-  return atualizado
-}
-
-export function excluir(colecao, id) {
-  gravar(
-    colecao,
-    ler(colecao).filter((item) => item.id !== id),
-  )
+export const excluirItem = (colecao, id) => {
+  const itens = listarItens(colecao).filter((item) => item.id !== id)
+  salvarItens(colecao, itens)
 }

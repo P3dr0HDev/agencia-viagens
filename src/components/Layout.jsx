@@ -1,5 +1,8 @@
+import { useContext } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useAuth } from '../services/hooks/useAuth'
+import { AuthContext } from '../context/AuthContext'
+import { MensagemContext } from '../context/MensagemContext'
+import Alerta from './Alerta'
 
 const LINKS = [
   { para: '/dashboard', texto: 'Dashboard' },
@@ -8,22 +11,21 @@ const LINKS = [
   { para: '/pacotes', texto: 'Pacotes' },
 ]
 
-// Estrutura comum das telas internas: cabeçalho, menu e conteúdo (Outlet).
-export default function Layout() {
-  const { usuario, sair } = useAuth()
+// Estrutura que se repete em todas as telas internas: cabeçalho, menu e mensagem.
+// O <Outlet /> é trocado pela tela da rota atual.
+const Layout = () => {
+  const { usuario, sair } = useContext(AuthContext)
+  const { mensagem, tipo, limparMensagem } = useContext(MensagemContext)
   const navigate = useNavigate()
 
-  function handleSair() {
+  const handleSair = () => {
     sair()
-    navigate('/login', { replace: true })
+    limparMensagem()
+    navigate('/login')
   }
 
   return (
-    <div className="layout">
-      <a className="pular-conteudo" href="#conteudo">
-        Pular para o conteúdo
-      </a>
-
+    <div>
       <header className="cabecalho">
         <span className="marca">TravelManager</span>
 
@@ -31,23 +33,33 @@ export default function Layout() {
           <ul className="menu">
             {LINKS.map((link) => (
               <li key={link.para}>
-                <NavLink to={link.para}>{link.texto}</NavLink>
+                {/* NavLink: adiciona a classe "ativo" quando a rota está ativa */}
+                <NavLink
+                  to={link.para}
+                  className={({ isActive }) => (isActive ? 'ativo' : '')}
+                  onClick={limparMensagem}
+                >
+                  {link.texto}
+                </NavLink>
               </li>
             ))}
           </ul>
         </nav>
 
         <div className="usuario">
-          <span>{usuario?.nome}</span>
+          <span>{usuario.nome}</span>
           <button type="button" onClick={handleSair}>
             Sair
           </button>
         </div>
       </header>
 
-      <main id="conteudo" className="conteudo">
+      <main className="conteudo">
+        <Alerta tipo={tipo} texto={mensagem} onFechar={limparMensagem} />
         <Outlet />
       </main>
     </div>
   )
 }
+
+export default Layout

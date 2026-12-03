@@ -1,48 +1,42 @@
-import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { useContext, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Alerta from '../components/Alerta'
 import Campo from '../components/Campo'
-import { useAuth } from '../services/hooks/useAuth'
+import { AuthContext } from '../context/AuthContext'
 import { USUARIO_DEMO } from '../services/auth'
 
-const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const Login = () => {
+  const { usuario, entrar } = useContext(AuthContext)
+  const navigate = useNavigate()
 
-function validar({ email, senha }) {
-  const erros = {}
-  if (!email.trim()) erros.email = 'Informe o e-mail.'
-  else if (!EMAIL_VALIDO.test(email.trim())) erros.email = 'E-mail em formato inválido.'
-  if (!senha) erros.senha = 'Informe a senha.'
-  return erros
-}
-
-export default function Login() {
-  const { logado, entrar } = useAuth()
-  const location = useLocation()
-  const [form, setForm] = useState({ email: '', senha: '' })
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
   const [erros, setErros] = useState({})
   const [mensagem, setMensagem] = useState('')
 
-  // Logado (já estava ou acabou de entrar): volta para a página pedida antes do login.
-  if (logado) return <Navigate to={location.state?.de || '/dashboard'} replace />
+  // Quem já está logado vai direto para o dashboard
+  useEffect(() => {
+    if (usuario) {
+      navigate('/dashboard')
+    }
+  }, [usuario, navigate])
 
-  function handleChange(event) {
-    const { name, value } = event.target
-    setForm((atual) => ({ ...atual, [name]: value }))
-    setErros((atual) => ({ ...atual, [name]: undefined }))
-  }
-
-  function handleSubmit(event) {
+  const handleSubmit = (event) => {
     event.preventDefault()
     setMensagem('')
 
-    const novosErros = validar(form)
+    // Validação dos campos
+    const novosErros = {}
+    if (email.trim() === '') novosErros.email = 'Informe o e-mail.'
+    if (senha === '') novosErros.senha = 'Informe a senha.'
     setErros(novosErros)
-    if (Object.keys(novosErros).length) return
+    if (novosErros.email || novosErros.senha) return
 
-    try {
-      entrar(form.email, form.senha) // o redirecionamento acontece no "if (logado)" acima
-    } catch (erro) {
-      setMensagem(erro.message)
+    const deuCerto = entrar(email, senha)
+    if (deuCerto) {
+      navigate('/dashboard')
+    } else {
+      setMensagem('E-mail ou senha incorretos.')
     }
   }
 
@@ -52,24 +46,22 @@ export default function Login() {
         <h1>TravelManager</h1>
         <p>Entre para gerenciar clientes, destinos e pacotes.</p>
 
-        <Alerta tipo="erro">{mensagem}</Alerta>
+        <Alerta tipo="erro" texto={mensagem} />
 
         <Campo
           label="E-mail"
           name="email"
           type="email"
-          autoComplete="username"
-          value={form.email}
-          onChange={handleChange}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           erro={erros.email}
         />
         <Campo
           label="Senha"
           name="senha"
           type="password"
-          autoComplete="current-password"
-          value={form.senha}
-          onChange={handleChange}
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
           erro={erros.senha}
         />
 
@@ -82,3 +74,5 @@ export default function Login() {
     </main>
   )
 }
+
+export default Login

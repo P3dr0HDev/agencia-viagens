@@ -1,164 +1,177 @@
-import { useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import Alerta from '../components/Alerta'
+import { useContext, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Campo from '../components/Campo'
+import CampoSelect from '../components/CampoSelect'
 import ConfirmarDialogo from '../components/ConfirmarDialogo'
-import Tabela from '../components/Tabela'
+import { MensagemContext } from '../context/MensagemContext'
 import { calcularDuracao, descreverDuracao } from '../interfaces/pacote'
 import { useColecao } from '../services/hooks/useColecao'
-import { formatarData, formatarMoeda, normalizar } from '../services/formatos'
+import { listarItens } from '../services/storage'
+import { contemTexto, formatarData, formatarMoeda } from '../services/formatos'
 
-export default function Pacotes() {
+const Pacotes = () => {
   const { itens: pacotes, excluir } = useColecao('pacotes')
-  const { itens: destinos } = useColecao('destinos')
-  const location = useLocation()
-  const navigate = useNavigate()
+  const { mostrarMensagem, limparMensagem } = useContext(MensagemContext)
+  const destinos = listarItens('destinos')
 
-  const [mensagem, setMensagem] = useState(location.state?.mensagem || '')
   const [busca, setBusca] = useState('')
   const [destinoId, setDestinoId] = useState('')
   const [precoMaximo, setPrecoMaximo] = useState('')
   const [aPartirDe, setAPartirDe] = useState('')
   const [paraExcluir, setParaExcluir] = useState(null)
 
-  const destinoPorId = useMemo(() => Object.fromEntries(destinos.map((d) => [d.id, d])), [destinos])
+  // Procura o destino de um pacote pelo id
+  const destinoDoPacote = (pacote) => {
+    return destinos.find((d) => d.id === pacote.destinoId)
+  }
 
-  const filtrados = useMemo(() => {
-    const termo = normalizar(busca.trim())
-    const maximo = Number(precoMaximo)
-    return pacotes
-      .filter((p) => !destinoId || p.destinoId === destinoId)
-      .filter((p) => !precoMaximo || Number(p.preco) <= maximo)
-      .filter((p) => !aPartirDe || p.dataInicio >= aPartirDe)
-      .filter((p) => {
-        if (!termo) return true
-        const d = destinoPorId[p.destinoId]
-        return [p.nome, d?.cidade, d?.pais].some((v) => normalizar(v).includes(termo))
-      })
-      .sort((a, b) => a.dataInicio.localeCompare(b.dataInicio))
-  }, [pacotes, busca, destinoId, precoMaximo, aPartirDe, destinoPorId])
+  const passaNaBusca = (pacote) => {
+    const destino = destinoDoPacote(pacote)
+    if (contemTexto(pacote.nome, busca)) return true
+    if (destino && (contemTexto(destino.cidade, busca) || contemTexto(destino.pais, busca))) return true
+    return false
+  }
 
-  const temFiltro = busca || destinoId || precoMaximo || aPartirDe
+  // Filtros combinados + ordem pela data de início
+  const filtrados = pacotes
+    .filter((p) => destinoId === '' || p.destinoId === destinoId)
+    .filter((p) => precoMaximo === '' || Number(p.preco) <= Number(precoMaximo))
+    .filter((p) => aPartirDe === '' || p.dataInicio >= aPartirDe)
+    .filter(passaNaBusca)
+    .sort((a, b) => a.dataInicio.localeCompare(b.dataInicio))
 
-  function limparFiltros() {
+  const limparFiltros = () => {
     setBusca('')
     setDestinoId('')
     setPrecoMaximo('')
     setAPartirDe('')
   }
 
-  function fecharMensagem() {
-    setMensagem('')
-    navigate(location.pathname, { replace: true, state: null })
-  }
-
-  function confirmarExclusao() {
+  const confirmarExclusao = () => {
     excluir(paraExcluir.id)
-    setMensagem(`Pacote "${paraExcluir.nome}" excluído.`)
+    mostrarMensagem('Pacote "' + paraExcluir.nome + '" excluído.')
     setParaExcluir(null)
   }
-
-  const colunas = [
-    { titulo: 'Pacote', render: (p) => <Link to={`/pacotes/${p.id}`}>{p.nome}</Link> },
-    {
-      titulo: 'Destino',
-      render: (p) => {
-        const d = destinoPorId[p.destinoId]
-        if (!d) return 'Destino removido'
-        return (
-          <span className="destino-celula">
-            {d.bandeiraUrl && <img className="bandeira" src={d.bandeiraUrl} alt="" />}
-            {d.cidade}, {d.pais}
-          </span>
-        )
-      },
-    },
-    { titulo: 'Período', render: (p) => `${formatarData(p.dataInicio)} a ${formatarData(p.dataFim)}` },
-    { titulo: 'Duração', render: (p) => descreverDuracao(calcularDuracao(p.dataInicio, p.dataFim)) },
-    { titulo: 'Preço', render: (p) => formatarMoeda(p.preco) },
-    {
-      titulo: 'Ações',
-      render: (p) => (
-        <div className="acoes">
-          <Link className="botao secundario" to={`/pacotes/${p.id}`} aria-label={`Ver ${p.nome}`}>
-            Ver
-          </Link>
-          <Link className="botao secundario" to={`/pacotes/${p.id}/editar`} aria-label={`Editar ${p.nome}`}>
-            Editar
-          </Link>
-          <button type="button" className="perigo" onClick={() => setParaExcluir(p)} aria-label={`Excluir ${p.nome}`}>
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
 
   return (
     <section>
       <div className="titulo-pagina">
         <h1>Pacotes</h1>
-        <Link className="botao" to="/pacotes/novo">
+        <Link className="botao" to="/pacotes/novo" onClick={limparMensagem}>
           Novo pacote
         </Link>
       </div>
 
-      <Alerta tipo="sucesso" onFechar={fecharMensagem}>
-        {mensagem}
-      </Alerta>
-
-      <div className="filtros filtros-pacotes" role="search">
+      <div className="filtros filtros-pacotes">
         <Campo
           label="Pesquisar"
+          name="busca"
           type="search"
           placeholder="Pacote, cidade ou país"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-        <Campo label="Destino" como="select" value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
+        <CampoSelect label="Destino" name="filtroDestino" value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
           <option value="">Todos</option>
           {destinos.map((d) => (
             <option key={d.id} value={d.id}>
               {d.cidade} – {d.pais}
             </option>
           ))}
-        </Campo>
+        </CampoSelect>
         <Campo
           label="Preço até (R$)"
+          name="precoMaximo"
           type="number"
           min="0"
           step="100"
-          inputMode="decimal"
           value={precoMaximo}
           onChange={(e) => setPrecoMaximo(e.target.value)}
         />
-        <Campo label="Viagem a partir de" type="date" value={aPartirDe} onChange={(e) => setAPartirDe(e.target.value)} />
+        <Campo
+          label="Viagem a partir de"
+          name="aPartirDe"
+          type="date"
+          value={aPartirDe}
+          onChange={(e) => setAPartirDe(e.target.value)}
+        />
       </div>
-      {temFiltro && (
-        <button type="button" className="secundario limpar-filtros" onClick={limparFiltros}>
-          Limpar filtros
-        </button>
-      )}
+      <button type="button" className="secundario limpar-filtros" onClick={limparFiltros}>
+        Limpar filtros
+      </button>
 
-      <p className="contagem" aria-live="polite">
+      <p className="contagem">
         {filtrados.length} de {pacotes.length} pacote(s)
       </p>
 
-      <Tabela
-        legenda="Lista de pacotes"
-        colunas={colunas}
-        itens={filtrados}
-        vazio={pacotes.length ? 'Nenhum pacote corresponde aos filtros.' : 'Nenhum pacote cadastrado ainda.'}
-      />
+      {filtrados.length === 0 ? (
+        <p className="tabela-vazia">Nenhum pacote encontrado.</p>
+      ) : (
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th>Pacote</th>
+              <th>Destino</th>
+              <th>Período</th>
+              <th>Duração</th>
+              <th>Preço</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtrados.map((pacote) => {
+              const destino = destinoDoPacote(pacote)
+              return (
+                <tr key={pacote.id}>
+                  <td data-titulo="Pacote">
+                    <Link to={'/pacotes/' + pacote.id} onClick={limparMensagem}>
+                      {pacote.nome}
+                    </Link>
+                  </td>
+                  <td data-titulo="Destino">
+                    {destino ? (
+                      <span className="destino-celula">
+                        <img className="bandeira" src={destino.bandeiraUrl} alt="" />
+                        {destino.cidade}, {destino.pais}
+                      </span>
+                    ) : (
+                      'Destino removido'
+                    )}
+                  </td>
+                  <td data-titulo="Período">
+                    {formatarData(pacote.dataInicio)} a {formatarData(pacote.dataFim)}
+                  </td>
+                  <td data-titulo="Duração">{descreverDuracao(calcularDuracao(pacote.dataInicio, pacote.dataFim))}</td>
+                  <td data-titulo="Preço">{formatarMoeda(pacote.preco)}</td>
+                  <td data-titulo="Ações">
+                    <div className="acoes">
+                      <Link className="botao secundario" to={'/pacotes/' + pacote.id} onClick={limparMensagem}>
+                        Ver
+                      </Link>
+                      <Link className="botao secundario" to={'/pacotes/' + pacote.id + '/editar'} onClick={limparMensagem}>
+                        Editar
+                      </Link>
+                      <button type="button" className="perigo" onClick={() => setParaExcluir(pacote)}>
+                        Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
 
       <ConfirmarDialogo
-        aberto={!!paraExcluir}
+        aberto={paraExcluir !== null}
         titulo="Excluir pacote"
-        mensagem={`Tem certeza que deseja excluir "${paraExcluir?.nome}"? Esta ação não pode ser desfeita.`}
-        textoConfirmar="Excluir"
+        mensagem={paraExcluir ? 'Tem certeza que deseja excluir "' + paraExcluir.nome + '"?' : ''}
         onConfirmar={confirmarExclusao}
         onCancelar={() => setParaExcluir(null)}
       />
     </section>
   )
 }
+
+export default Pacotes

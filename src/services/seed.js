@@ -1,5 +1,5 @@
-import { gravar, ler, novoId } from './storage'
-import { hojeIso, somarDias } from '../interfaces/pacote'
+import { listarItens, novoId, salvarItens } from './storage'
+import { hoje, somarDias } from '../interfaces/pacote'
 
 // Dados FICTÍCIOS para a demonstração. Só são gravados se a coleção ainda não existir
 // no LocalStorage (apagar uma coleção inteira e recarregar a página recria os exemplos).
@@ -44,7 +44,7 @@ const CLIENTES = [
 
 // Destinos com ids fixos para os pacotes de exemplo poderem apontar para eles.
 // Dados reais de país/moeda/bandeira (como viriam da REST Countries) e coordenadas da cidade.
-const bandeira = (codigo) => `https://flags.restcountries.com/v5/svg/${codigo}.svg`
+const bandeira = (codigo) => 'https://flags.restcountries.com/v5/svg/' + codigo + '.svg'
 
 const DESTINOS = [
   {
@@ -101,59 +101,61 @@ const DESTINOS = [
   },
 ]
 
-// Pacotes de exemplo com datas relativas a hoje, para estarem sempre no futuro.
-function pacotesExemplo() {
-  const hoje = hojeIso()
-  const periodo = (inicioEmDias, dias) => ({
-    dataInicio: somarDias(hoje, inicioEmDias),
-    dataFim: somarDias(hoje, inicioEmDias + dias - 1),
-  })
+// Pacotes de exemplo com datas a partir de hoje, para estarem sempre no futuro
+const pacotesExemplo = () => {
+  const dataHoje = hoje()
   return [
     {
       nome: 'Paris Clássica',
       destinoId: 'destino-paris',
-      ...periodo(30, 7),
+      dataInicio: somarDias(dataHoje, 30),
+      dataFim: somarDias(dataHoje, 36),
       preco: 12900,
       descricao: 'Aéreo + hotel no centro, passeio pelo Sena e ingresso para o Louvre.',
     },
     {
       nome: 'Buenos Aires Gastronômica',
       destinoId: 'destino-buenos-aires',
-      ...periodo(15, 5),
+      dataInicio: somarDias(dataHoje, 15),
+      dataFim: somarDias(dataHoje, 19),
       preco: 4590,
       descricao: 'Roteiro de parrillas, show de tango e city tour.',
     },
     {
       nome: 'Lisboa e Arredores',
       destinoId: 'destino-lisboa',
-      ...periodo(45, 10),
+      dataInicio: somarDias(dataHoje, 45),
+      dataFim: somarDias(dataHoje, 54),
       preco: 10800,
       descricao: 'Lisboa, Sintra e Cascais com guia em português.',
     },
     {
       nome: 'Kyoto Tradicional',
       destinoId: 'destino-kyoto',
-      ...periodo(60, 12),
+      dataInicio: somarDias(dataHoje, 60),
+      dataFim: somarDias(dataHoje, 71),
       preco: 21500,
       descricao: 'Templos, cerimônia do chá e trem-bala até Tóquio.',
     },
   ]
 }
 
-function semearColecao(colecao, itens) {
-  if (localStorage.getItem(`travel:${colecao}`) !== null) return
-  const agora = new Date().toISOString()
-  gravar(
-    colecao,
-    itens.map((item) => ({ id: novoId(), ...item, criadoEm: agora })),
-  )
+// Só grava se a coleção ainda não existir no LocalStorage
+const semearColecao = (colecao, itens) => {
+  if (localStorage.getItem('travel:' + colecao) !== null) return
+  // Quem não tem id fixo (ex.: clientes) ganha um id novo
+  itens.forEach((item) => {
+    if (!item.id) item.id = novoId()
+  })
+  salvarItens(colecao, itens)
 }
 
-export function semearDados() {
+export const semearDados = () => {
   semearColecao('clientes', CLIENTES)
   semearColecao('destinos', DESTINOS)
-  // Só cria pacotes de exemplo se os destinos de exemplo existirem.
-  const destinos = ler('destinos')
-  const exemplos = pacotesExemplo().filter((p) => destinos.some((d) => d.id === p.destinoId))
+
+  // Só cria os pacotes de exemplo se os destinos de exemplo existirem
+  const destinos = listarItens('destinos')
+  const exemplos = pacotesExemplo().filter((p) => destinos.find((d) => d.id === p.destinoId))
   semearColecao('pacotes', exemplos)
 }

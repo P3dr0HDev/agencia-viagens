@@ -1,66 +1,54 @@
+import { useEffect, useState } from 'react'
+import { buscarPrevisao, descreverTempo } from '../services/api/openMeteo'
+import { formatarData } from '../services/formatos'
 import Alerta from './Alerta'
 import Carregando from './Carregando'
-import { descreverTempo } from '../services/api/openMeteo'
-import { usePrevisao } from '../services/hooks/usePrevisao'
 
-const diaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+// Mostra a previsão do tempo (Open-Meteo) da cidade do destino: agora + 7 dias.
+const PrevisaoTempo = ({ destino }) => {
+  const [previsao, setPrevisao] = useState(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
 
-function formatarDia(iso) {
-  return diaSemana.format(new Date(`${iso}T00:00:00Z`))
-}
+  const latitude = destino.latitude
+  const longitude = destino.longitude
 
-const graus = (valor) => `${Math.round(valor)} °C`
+  // Busca de novo sempre que o destino (as coordenadas) mudar
+  useEffect(() => {
+    const carregarPrevisao = async () => {
+      setCarregando(true)
+      setErro('')
+      try {
+        const dados = await buscarPrevisao(latitude, longitude)
+        setPrevisao(dados)
+      } catch (error) {
+        console.log(error)
+        setErro('Não foi possível consultar a previsão do tempo agora.')
+      }
+      setCarregando(false)
+    }
 
-// Previsão dos próximos 7 dias da cidade do destino (Open-Meteo).
-// "compacto" mostra só a temperatura atual (usado nos cards).
-export default function PrevisaoTempo({ destino, compacto = false }) {
-  const { previsao, erro, carregando, tentarDeNovo } = usePrevisao(destino)
-
-  if (!destino) return null
+    carregarPrevisao()
+  }, [latitude, longitude])
 
   if (carregando) return <Carregando texto="Consultando previsão do tempo..." />
 
-  if (erro) {
-    return (
-      <div>
-        <Alerta tipo="erro">{erro}</Alerta>
-        {!compacto && (
-          <button type="button" className="secundario" onClick={tentarDeNovo}>
-            Tentar de novo
-          </button>
-        )}
-      </div>
-    )
-  }
-
-  if (!previsao) return null
-
-  const { atual, dias } = previsao
-
-  if (compacto) {
-    return (
-      <span className="temperatura">
-        {graus(atual.temperatura)} · {descreverTempo(atual.codigo)}
-      </span>
-    )
-  }
+  if (erro) return <Alerta tipo="erro" texto={erro} />
 
   return (
-    <section className="previsao" aria-label={`Previsão do tempo em ${destino.cidade}`}>
+    <section className="previsao">
       <p className="previsao-atual">
-        Agora em {destino.cidade}: <strong>{graus(atual.temperatura)}</strong>, {descreverTempo(atual.codigo)}
+        Agora em {destino.cidade}: <strong>{Math.round(previsao.temperaturaAtual)} °C</strong>,{' '}
+        {descreverTempo(previsao.codigoAtual)}
       </p>
+
       <ul className="previsao-dias">
-        {dias.map((dia) => (
+        {previsao.dias.map((dia) => (
           <li key={dia.data} className="cartao">
-            <span className="previsao-data">{formatarDia(dia.data)}</span>
+            <span className="previsao-data">{formatarData(dia.data).slice(0, 5)}</span>
             <span>{descreverTempo(dia.codigo)}</span>
             <span>
-              <span className="visualmente-oculto">Mínima </span>
-              {graus(dia.minima)}
-              {' / '}
-              <span className="visualmente-oculto">Máxima </span>
-              {graus(dia.maxima)}
+              Mín. {Math.round(dia.minima)} °C / Máx. {Math.round(dia.maxima)} °C
             </span>
           </li>
         ))}
@@ -69,3 +57,5 @@ export default function PrevisaoTempo({ destino, compacto = false }) {
     </section>
   )
 }
+
+export default PrevisaoTempo

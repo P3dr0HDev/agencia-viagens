@@ -1,5 +1,4 @@
-// Formato de um pacote turístico (o que é salvo em travel:pacotes, além de id e criadoEm).
-// Catálogo da agência: o pacote aponta para um destino (destinoId), não para um cliente.
+// Formato de um pacote turístico (catálogo da agência: aponta para um destino, não para um cliente)
 export const PACOTE_VAZIO = {
   nome: '',
   destinoId: '',
@@ -9,64 +8,62 @@ export const PACOTE_VAZIO = {
   descricao: '',
 }
 
-// Data de hoje no formato do <input type="date"> (AAAA-MM-DD), no fuso do navegador.
-export function hojeIso() {
-  const d = new Date()
-  const mes = String(d.getMonth() + 1).padStart(2, '0')
-  const dia = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mes}-${dia}`
+const UM_DIA = 24 * 60 * 60 * 1000 // em milissegundos
+
+// Converte um Date para texto "AAAA-MM-DD" (o formato do <input type="date">)
+const dataParaTexto = (data) => {
+  const ano = data.getFullYear()
+  const mes = data.getMonth() + 1
+  const dia = data.getDate()
+  return ano + '-' + (mes < 10 ? '0' + mes : mes) + '-' + (dia < 10 ? '0' + dia : dia)
 }
 
-// Soma dias a uma data AAAA-MM-DD (em UTC para não sofrer com horário de verão).
-export function somarDias(iso, dias) {
-  const d = new Date(`${iso}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + dias)
-  return d.toISOString().slice(0, 10)
+export const hoje = () => {
+  return dataParaTexto(new Date())
 }
 
-// Duração em dias, contando o dia de ida e o de volta (01 a 07 = 7 dias / 6 noites).
-export function calcularDuracao(inicio, fim) {
+// Ex.: somarDias("2026-12-01", 5) -> "2026-12-06"
+export const somarDias = (data, dias) => {
+  const resultado = new Date(data + 'T12:00:00')
+  resultado.setDate(resultado.getDate() + dias)
+  return dataParaTexto(resultado)
+}
+
+// Duração contando o dia de ida e o de volta: 01 a 07 = 7 dias
+export const calcularDuracao = (inicio, fim) => {
   if (!inicio || !fim) return 0
-  const ms = new Date(`${fim}T00:00:00Z`) - new Date(`${inicio}T00:00:00Z`)
-  const dias = Math.round(ms / 86400000) + 1
+  const diferenca = new Date(fim + 'T12:00:00') - new Date(inicio + 'T12:00:00')
+  const dias = Math.round(diferenca / UM_DIA) + 1
   return dias > 0 ? dias : 0
 }
 
-export function descreverDuracao(dias) {
-  if (!dias) return '—'
+// 7 -> "7 dias / 6 noites"
+export const descreverDuracao = (dias) => {
+  if (dias === 0) return '—'
   const noites = dias - 1
-  return `${dias} dia${dias > 1 ? 's' : ''} / ${noites} noite${noites === 1 ? '' : 's'}`
+  return dias + (dias === 1 ? ' dia' : ' dias') + ' / ' + noites + (noites === 1 ? ' noite' : ' noites')
 }
 
-const DURACAO_MAXIMA = 90
-
-// Retorna { campo: 'mensagem' }; objeto vazio = válido.
-// "novo" = inclusão (na alteração, aceita pacote que já começou).
-export function validarPacote(pacote, { destinos = [], novo = true } = {}) {
+// Retorna um objeto com as mensagens de erro. Objeto vazio = tudo certo.
+// "novo" = inclusão (na alteração aceita pacote que já começou).
+export const validarPacote = (pacote, novo) => {
   const erros = {}
-  const nome = pacote.nome.trim()
   const preco = Number(pacote.preco)
 
-  if (!nome) erros.nome = 'Informe o nome do pacote.'
-  else if (nome.length < 3) erros.nome = 'O nome precisa ter pelo menos 3 letras.'
+  if (pacote.nome.trim() === '') erros.nome = 'Informe o nome do pacote.'
+  else if (pacote.nome.trim().length < 3) erros.nome = 'O nome precisa ter pelo menos 3 letras.'
 
-  if (!pacote.destinoId) erros.destinoId = 'Selecione o destino.'
-  else if (!destinos.some((d) => d.id === pacote.destinoId)) erros.destinoId = 'Destino não encontrado.'
+  if (pacote.destinoId === '') erros.destinoId = 'Selecione o destino.'
 
-  if (!pacote.dataInicio) erros.dataInicio = 'Informe a data de início.'
-  else if (novo && pacote.dataInicio < hojeIso()) erros.dataInicio = 'A data de início não pode estar no passado.'
+  if (pacote.dataInicio === '') erros.dataInicio = 'Informe a data de início.'
+  else if (novo && pacote.dataInicio < hoje()) erros.dataInicio = 'A data de início não pode estar no passado.'
 
-  if (!pacote.dataFim) erros.dataFim = 'Informe a data de término.'
-  else if (pacote.dataInicio && pacote.dataFim < pacote.dataInicio) {
-    erros.dataFim = 'O término deve ser igual ou posterior ao início.'
-  } else if (calcularDuracao(pacote.dataInicio, pacote.dataFim) > DURACAO_MAXIMA) {
-    erros.dataFim = `A duração máxima é de ${DURACAO_MAXIMA} dias.`
-  }
+  if (pacote.dataFim === '') erros.dataFim = 'Informe a data de término.'
+  else if (pacote.dataFim < pacote.dataInicio) erros.dataFim = 'O término deve ser igual ou posterior ao início.'
+  else if (calcularDuracao(pacote.dataInicio, pacote.dataFim) > 90) erros.dataFim = 'A duração máxima é de 90 dias.'
 
-  if (pacote.preco === '' || pacote.preco === null) erros.preco = 'Informe o preço.'
-  else if (!Number.isFinite(preco) || preco <= 0) erros.preco = 'O preço deve ser maior que zero.'
-
-  if (pacote.descricao.length > 500) erros.descricao = 'A descrição pode ter no máximo 500 caracteres.'
+  if (pacote.preco === '') erros.preco = 'Informe o preço.'
+  else if (!(preco > 0)) erros.preco = 'O preço deve ser maior que zero.'
 
   return erros
 }

@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
 
-export default function NaoEncontrado() {
+const NaoEncontrado = () => {
   return (
     <section>
-      <h1>Página não encontrada</h1>
+      <h1>404 - Página não encontrada</h1>
       <p>O endereço acessado não existe.</p>
       <Link to="/dashboard">Voltar ao dashboard</Link>
     </section>
   )
 }
+
+export default NaoEncontrado

@@ -1,31 +1,38 @@
-import { useRef, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import Alerta from '../components/Alerta'
 import Campo from '../components/Campo'
 import Carregando from '../components/Carregando'
-import { DESTINO_VAZIO, descreverMoeda, validarDestino } from '../interfaces/destino'
-import { buscarPaises } from '../services/api/restCountries'
+import { MensagemContext } from '../context/MensagemContext'
+import { descreverMoeda, validarDestino } from '../interfaces/destino'
+import { temErros } from '../interfaces/validacao'
+import { buscarPaises, mensagemErroPaises } from '../services/api/restCountries'
 import { buscarCoordenadas } from '../services/api/openMeteo'
-import { useColecao } from '../services/hooks/useColecao'
-import { useConsulta } from '../services/hooks/useConsulta'
-import { normalizar } from '../services/formatos'
+import { atualizarItem, buscarItem, criarItem, listarItens } from '../services/storage'
 
-// Mesmo formulário para incluir (/destinos/novo) e alterar (/destinos/:id/editar).
-export default function DestinoForm() {
+// O mesmo formulário serve para incluir (/destinos/novo) e alterar (/destinos/:id/editar)
+const DestinoForm = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { itens: destinos, buscarPorId, criar, atualizar } = useColecao('destinos')
-  const existente = id ? buscarPorId(id) : null
+  const { mostrarMensagem } = useContext(MensagemContext)
 
-  const [form, setForm] = useState(() => ({ ...DESTINO_VAZIO, ...existente }))
+  const existente = id ? buscarItem('destinos', id) : null
+
+  // "pais" guarda os dados vindos da REST Countries (nome, código, moeda, bandeira)
+  const [pais, setPais] = useState(existente)
+  const [cidade, setCidade] = useState(existente ? existente.cidade : '')
+  const [latitude, setLatitude] = useState(existente ? existente.latitude : null)
+  const [longitude, setLongitude] = useState(existente ? existente.longitude : null)
   const [erros, setErros] = useState({})
+
+  // Estados da pesquisa de país (REST Countries)
   const [termoPais, setTermoPais] = useState('')
   const [resultados, setResultados] = useState([])
-  const formRef = useRef(null)
-  const cidadeRef = useRef(null)
+  const [carregandoPaises, setCarregandoPaises] = useState(false)
+  const [erroPaises, setErroPaises] = useState('')
 
-  const consultaPaises = useConsulta(buscarPaises, 'Não foi possível consultar a REST Countries agora.')
-  const consultaCidade = useConsulta(buscarCoordenadas, 'Não foi possível localizar a cidade agora. Tente novamente.')
+  // Estados da localização da cidade (Open-Meteo)
+  const [carregandoCidade, setCarregandoCidade] = useState(false)
+  const [erroCidade, setErroCidade] = useState('')
 
   if (id && !existente) {
     return (
@@ -37,126 +44,153 @@ export default function DestinoForm() {
   }
 
   // ---------- REST Countries ----------
-  async function pesquisarPais() {
+  const pesquisarPais = async () => {
     setResultados([])
-    const paises = await consultaPaises.executar(termoPais)
-    if (paises) setResultados(paises)
+    setErroPaises('')
+    if (termoPais.trim().length < 2) {
+      setErroPaises('Digite pelo menos 2 letras do país.')
+      return
+    }
+
+    setCarregandoPaises(true)
+    try {
+      const paises = await buscarPaises(termoPais)
+      if (paises.length === 0) {
+        setErroPaises('Nenhum país encontrado com esse nome.')
+      }
+      setResultados(paises)
+    } catch (error) {
+      console.log(error)
+      setErroPaises(mensagemErroPaises(error))
+    }
+    setCarregandoPaises(false)
   }
 
-  // Enter no campo de pesquisa pesquisa o país em vez de enviar o formulário.
-  function handleTermoKeyDown(event) {
+  // Enter no campo de pesquisa pesquisa o país (em vez de enviar o formulário)
+  const handleTermoKeyDown = (event) => {
     if (event.key === 'Enter') {
       event.preventDefault()
       pesquisarPais()
     }
   }
 
-  function selecionarPais(pais) {
-    const mudouPais = pais.paisCodigo !== form.paisCodigo
-    setForm((atual) => ({
-      ...atual,
-      ...pais,
-      // Coordenadas serão as da cidade (Open-Meteo), não as da capital.
-      latitude: mudouPais ? null : atual.latitude,
-      longitude: mudouPais ? null : atual.longitude,
-    }))
-    setErros((atual) => ({ ...atual, pais: undefined, cidade: undefined }))
+  const selecionarPais = (paisEscolhido) => {
+    setPais(paisEscolhido)
+    // As coordenadas serão as da cidade, buscadas ao salvar
+    setLatitude(null)
+    setLongitude(null)
     setResultados([])
     setTermoPais('')
-    cidadeRef.current?.focus()
   }
 
-  function handleCidadeChange(event) {
-    const cidade = event.target.value
-    setForm((atual) => ({ ...atual, cidade, latitude: null, longitude: null }))
-    setErros((atual) => ({ ...atual, cidade: undefined }))
-    consultaCidade.limparErro()
+  const handleCidadeChange = (event) => {
+    setCidade(event.target.value)
+    setLatitude(null)
+    setLongitude(null)
+    setErroCidade('')
   }
 
   // ---------- Salvar ----------
-  async function handleSubmit(event) {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    const outros = destinos.filter((d) => d.id !== id)
-    const novosErros = validarDestino(form, outros)
-    setErros(novosErros)
-    if (Object.keys(novosErros).length) {
-      setTimeout(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus(), 0)
-      return
+
+    const destino = {
+      cidade: cidade.trim(),
+      pais: pais ? pais.pais : '',
+      paisCodigo: pais ? pais.paisCodigo : '',
+      capital: pais ? pais.capital : '',
+      moedaCodigo: pais ? pais.moedaCodigo : '',
+      moedaNome: pais ? pais.moedaNome : '',
+      moedaSimbolo: pais ? pais.moedaSimbolo : '',
+      bandeiraUrl: pais ? pais.bandeiraUrl : '',
+      latitude,
+      longitude,
     }
 
-    // Open-Meteo Geocoding: confirma que a cidade existe no país e guarda as coordenadas
-    // (usadas depois na previsão do tempo dos pacotes). Só consulta se ainda não tiver.
-    let { latitude, longitude } = form
-    if (latitude == null || longitude == null) {
-      const coordenadas = await consultaCidade.executar(form.cidade.trim(), form.paisCodigo)
-      if (!coordenadas) {
-        setTimeout(() => cidadeRef.current?.focus(), 0)
+    const outros = listarItens('destinos').filter((d) => d.id !== id)
+    const novosErros = validarDestino(destino, outros)
+    setErros(novosErros)
+    if (temErros(novosErros)) return
+
+    // Open-Meteo: confere se a cidade existe no país e guarda as coordenadas
+    // (usadas na previsão do tempo dos pacotes). Só consulta se ainda não tiver.
+    if (destino.latitude === null) {
+      setCarregandoCidade(true)
+      try {
+        const coordenadas = await buscarCoordenadas(destino.cidade, destino.paisCodigo)
+        destino.latitude = coordenadas.latitude
+        destino.longitude = coordenadas.longitude
+      } catch (error) {
+        console.log(error)
+        // Erro do Axios = problema de conexão; senão é a nossa mensagem de "cidade não encontrada"
+        if (error.isAxiosError) {
+          setErroCidade('Não foi possível localizar a cidade agora. Tente novamente.')
+        } else {
+          setErroCidade(error.message)
+        }
+        setCarregandoCidade(false)
         return
       }
-      ;({ latitude, longitude } = coordenadas)
+      setCarregandoCidade(false)
     }
 
-    const dados = { ...form, cidade: form.cidade.trim(), latitude, longitude }
     if (existente) {
-      atualizar(id, dados)
-      navigate('/destinos', { state: { mensagem: `Destino "${dados.cidade}" atualizado.` } })
+      atualizarItem('destinos', id, destino)
+      mostrarMensagem('Destino "' + destino.cidade + '" atualizado.')
     } else {
-      criar(dados)
-      navigate('/destinos', { state: { mensagem: `Destino "${dados.cidade}" cadastrado.` } })
+      criarItem('destinos', destino)
+      mostrarMensagem('Destino "' + destino.cidade + '" cadastrado.')
     }
+    navigate('/destinos')
   }
-
-  const jaCadastrado = (pais) =>
-    destinos.some((d) => d.id !== id && d.paisCodigo === pais.paisCodigo && normalizar(d.cidade) === normalizar(form.cidade))
 
   return (
     <section>
       <h1>{existente ? 'Editar destino' : 'Novo destino'}</h1>
 
-      <form ref={formRef} className="formulario" onSubmit={handleSubmit} noValidate>
+      <form className="formulario" onSubmit={handleSubmit} noValidate>
         <fieldset>
           <legend>País</legend>
 
-          {form.paisCodigo ? (
-            <div className="pais-selecionado" aria-live="polite">
-              {form.bandeiraUrl && <img className="bandeira" src={form.bandeiraUrl} alt="" />}
+          {pais ? (
+            <div className="pais-selecionado">
+              <img className="bandeira" src={pais.bandeiraUrl} alt="" />
               <div>
-                <strong>{form.pais}</strong> ({form.paisCodigo})
+                <strong>{pais.pais}</strong> ({pais.paisCodigo})
                 <br />
-                Moeda: {descreverMoeda(form)}
+                Moeda: {descreverMoeda(pais)}
               </div>
             </div>
           ) : (
-            <p className={erros.pais ? 'campo-erro' : undefined}>{erros.pais || 'Nenhum país selecionado.'}</p>
+            <p className={erros.pais ? 'campo-erro' : ''}>{erros.pais ? erros.pais : 'Nenhum país selecionado.'}</p>
           )}
 
           <div className="linha-busca">
             <Campo
-              label={form.paisCodigo ? 'Trocar país' : 'Pesquisar país'}
+              label={pais ? 'Trocar país' : 'Pesquisar país'}
+              name="termoPais"
               type="search"
               placeholder="Ex.: Alemanha, Japan, Chile"
               value={termoPais}
               onChange={(e) => setTermoPais(e.target.value)}
               onKeyDown={handleTermoKeyDown}
-              erro={consultaPaises.erro}
-              ajuda="Dados de país, moeda e bandeira vêm da REST Countries."
-              aria-invalid={!!(erros.pais || consultaPaises.erro)}
+              erro={erroPaises}
+              ajuda="País, moeda e bandeira vêm da REST Countries."
             />
-            <button type="button" className="secundario" onClick={pesquisarPais} disabled={consultaPaises.carregando}>
+            <button type="button" className="secundario" onClick={pesquisarPais} disabled={carregandoPaises}>
               Pesquisar
             </button>
-            {consultaPaises.carregando && <Carregando texto="Consultando países..." />}
+            {carregandoPaises && <Carregando texto="Consultando países..." />}
           </div>
 
           {resultados.length > 0 && (
-            <ul className="resultados-pais" aria-label="Países encontrados">
-              {resultados.map((pais) => (
-                <li key={pais.paisCodigo}>
-                  <button type="button" className="secundario" onClick={() => selecionarPais(pais)}>
-                    {pais.bandeiraUrl && <img className="bandeira" src={pais.bandeiraUrl} alt="" />}
+            <ul className="resultados-pais">
+              {resultados.map((item) => (
+                <li key={item.paisCodigo}>
+                  <button type="button" className="secundario" onClick={() => selecionarPais(item)}>
+                    <img className="bandeira" src={item.bandeiraUrl} alt="" />
                     <span>
-                      {pais.pais} — {descreverMoeda(pais)}
-                      {jaCadastrado(pais) && ' (cidade já cadastrada neste país)'}
+                      {item.pais} — {descreverMoeda(item)}
                     </span>
                   </button>
                 </li>
@@ -171,31 +205,23 @@ export default function DestinoForm() {
             <Campo
               label="Cidade"
               name="cidade"
-              required
-              ref={cidadeRef}
-              value={form.cidade}
+              value={cidade}
               onChange={handleCidadeChange}
-              erro={erros.cidade || consultaCidade.erro}
+              erro={erros.cidade || erroCidade}
               ajuda={
-                form.capital
-                  ? `Capital: ${form.capital}. A cidade é localizada pela Open-Meteo para a previsão do tempo.`
-                  : 'A cidade é localizada pela Open-Meteo para a previsão do tempo.'
+                (pais && pais.capital ? 'Capital: ' + pais.capital + '. ' : '') +
+                'A cidade é localizada pela Open-Meteo para a previsão do tempo.'
               }
             />
-            {consultaCidade.carregando && <Carregando texto="Localizando cidade..." />}
+            {carregandoCidade && <Carregando texto="Localizando cidade..." />}
           </div>
-          {form.latitude != null && (
-            <Alerta tipo="info">
-              Coordenadas: {Number(form.latitude).toFixed(2)}, {Number(form.longitude).toFixed(2)}
-            </Alerta>
-          )}
         </fieldset>
 
         <div className="acoes">
           <Link className="botao secundario" to="/destinos">
             Cancelar
           </Link>
-          <button type="submit" disabled={consultaCidade.carregando}>
+          <button type="submit" disabled={carregandoCidade}>
             {existente ? 'Salvar alterações' : 'Cadastrar destino'}
           </button>
         </div>
@@ -203,3 +229,5 @@ export default function DestinoForm() {
     </section>
   )
 }
+
+export default DestinoForm

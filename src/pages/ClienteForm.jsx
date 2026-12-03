@@ -1,26 +1,42 @@
-import { useRef, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Alerta from '../components/Alerta'
 import Campo from '../components/Campo'
+import CampoSelect from '../components/CampoSelect'
 import Carregando from '../components/Carregando'
+import { MensagemContext } from '../context/MensagemContext'
 import { CLIENTE_VAZIO, UFS, validarCliente } from '../interfaces/cliente'
-import { useCep } from '../services/hooks/useCep'
-import { useColecao } from '../services/hooks/useColecao'
+import { temErros } from '../interfaces/validacao'
+import { buscarCep } from '../services/api/viacep'
+import { atualizarItem, buscarItem, criarItem, listarItens } from '../services/storage'
 import { formatarCep, formatarTelefone, somenteDigitos } from '../services/formatos'
 
-// Mesmo formulário para incluir (/clientes/novo) e alterar (/clientes/:id/editar).
-export default function ClienteForm() {
+// O mesmo formulário serve para incluir (/clientes/novo) e alterar (/clientes/:id/editar)
+const ClienteForm = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { itens: clientes, buscarPorId, criar, atualizar } = useColecao('clientes')
-  const existente = id ? buscarPorId(id) : null
+  const { mostrarMensagem } = useContext(MensagemContext)
 
-  const [form, setForm] = useState(() => ({ ...CLIENTE_VAZIO, ...existente }))
+  // Na alteração, os campos começam com os dados salvos
+  const existente = id ? buscarItem('clientes', id) : null
+  const inicial = existente || CLIENTE_VAZIO
+
+  const [nome, setNome] = useState(inicial.nome)
+  const [email, setEmail] = useState(inicial.email)
+  const [telefone, setTelefone] = useState(inicial.telefone)
+  const [cep, setCep] = useState(inicial.cep)
+  const [logradouro, setLogradouro] = useState(inicial.logradouro)
+  const [numero, setNumero] = useState(inicial.numero)
+  const [complemento, setComplemento] = useState(inicial.complemento)
+  const [bairro, setBairro] = useState(inicial.bairro)
+  const [cidade, setCidade] = useState(inicial.cidade)
+  const [uf, setUf] = useState(inicial.uf)
   const [erros, setErros] = useState({})
+
+  // Estados da consulta ao ViaCEP
+  const [carregandoCep, setCarregandoCep] = useState(false)
+  const [erroCep, setErroCep] = useState('')
   const [avisoCep, setAvisoCep] = useState('')
-  const cep = useCep()
-  const formRef = useRef(null)
-  const numeroRef = useRef(null)
 
   if (id && !existente) {
     return (
@@ -31,93 +47,101 @@ export default function ClienteForm() {
     )
   }
 
-  function alterar(campo, valor) {
-    setForm((atual) => ({ ...atual, [campo]: valor }))
-    setErros((atual) => ({ ...atual, [campo]: undefined }))
-  }
-
-  function handleChange(event) {
-    const { name, value } = event.target
-    if (name === 'telefone') return alterar(name, formatarTelefone(value))
-    alterar(name, value)
-  }
-
-  // ViaCEP: consulta automática ao completar 8 dígitos (ou pelo botão).
-  async function consultarCep(valor) {
+  // ViaCEP: preenche o endereço a partir do CEP
+  const consultarCep = async (valor) => {
+    setErroCep('')
     setAvisoCep('')
-    const endereco = await cep.consultar(valor)
-    if (!endereco) return
-    setForm((atual) => ({
-      ...atual,
-      cep: endereco.cep,
-      logradouro: endereco.logradouro || atual.logradouro,
-      bairro: endereco.bairro || atual.bairro,
-      cidade: endereco.cidade,
-      uf: endereco.uf,
-    }))
-    setErros((atual) => ({ ...atual, cep: undefined, logradouro: undefined, bairro: undefined, cidade: undefined, uf: undefined }))
-    setAvisoCep(
-      endereco.logradouro
-        ? 'Endereço preenchido pelo ViaCEP. Informe o número.'
-        : 'CEP geral da cidade: preencha logradouro e bairro.',
-    )
-    numeroRef.current?.focus()
-  }
 
-  function handleCepChange(event) {
-    const valor = formatarCep(event.target.value)
-    alterar('cep', valor)
-    setAvisoCep('')
-    cep.limparErro()
-    if (somenteDigitos(valor).length === 8) consultarCep(valor)
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    const outros = clientes.filter((c) => c.id !== id)
-    const novosErros = validarCliente(form, outros)
-    setErros(novosErros)
-
-    if (Object.keys(novosErros).length) {
-      // Leva o foco ao primeiro campo com erro (acessibilidade).
-      setTimeout(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus(), 0)
+    const numeros = somenteDigitos(valor)
+    if (numeros.length !== 8) {
+      setErroCep('O CEP precisa ter 8 dígitos.')
       return
     }
 
-    const dados = {
-      ...form,
-      nome: form.nome.trim(),
-      email: form.email.trim().toLowerCase(),
+    setCarregandoCep(true)
+    try {
+      const endereco = await buscarCep(numeros)
+      setLogradouro(endereco.logradouro)
+      setBairro(endereco.bairro)
+      setCidade(endereco.cidade)
+      setUf(endereco.uf)
+      setAvisoCep('Endereço preenchido pelo ViaCEP. Informe o número.')
+    } catch (error) {
+      console.log(error)
+      if (error.message === 'CEP não encontrado.') {
+        setErroCep(error.message)
+      } else {
+        setErroCep('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.')
+      }
     }
+    setCarregandoCep(false)
+  }
+
+  // Ao completar 8 dígitos, consulta o CEP automaticamente
+  const handleCepChange = (event) => {
+    const valor = formatarCep(event.target.value)
+    setCep(valor)
+    if (somenteDigitos(valor).length === 8) {
+      consultarCep(valor)
+    }
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+
+    const cliente = {
+      nome: nome.trim(),
+      email: email.trim().toLowerCase(),
+      telefone,
+      cep,
+      logradouro,
+      numero,
+      complemento,
+      bairro,
+      cidade,
+      uf,
+    }
+
+    // Os outros clientes (para não repetir e-mail)
+    const outros = listarItens('clientes').filter((c) => c.id !== id)
+    const novosErros = validarCliente(cliente, outros)
+    setErros(novosErros)
+    if (temErros(novosErros)) return
+
     if (existente) {
-      atualizar(id, dados)
-      navigate('/clientes', { state: { mensagem: `Cliente "${dados.nome}" atualizado.` } })
+      atualizarItem('clientes', id, cliente)
+      mostrarMensagem('Cliente "' + cliente.nome + '" atualizado.')
     } else {
-      criar(dados)
-      navigate('/clientes', { state: { mensagem: `Cliente "${dados.nome}" cadastrado.` } })
+      criarItem('clientes', cliente)
+      mostrarMensagem('Cliente "' + cliente.nome + '" cadastrado.')
     }
+    navigate('/clientes')
   }
 
   return (
     <section>
       <h1>{existente ? 'Editar cliente' : 'Novo cliente'}</h1>
 
-      <form ref={formRef} className="formulario" onSubmit={handleSubmit} noValidate>
+      <form className="formulario" onSubmit={handleSubmit} noValidate>
         <fieldset>
           <legend>Dados pessoais</legend>
-          <Campo label="Nome" name="nome" required autoComplete="name" value={form.nome} onChange={handleChange} erro={erros.nome} />
+          <Campo label="Nome" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
           <div className="grade">
-            <Campo label="E-mail" name="email" type="email" required autoComplete="email" value={form.email} onChange={handleChange} erro={erros.email} />
+            <Campo
+              label="E-mail"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              erro={erros.email}
+            />
             <Campo
               label="Telefone"
               name="telefone"
               type="tel"
-              required
-              autoComplete="tel"
-              inputMode="numeric"
               placeholder="(48) 99999-9999"
-              value={form.telefone}
-              onChange={handleChange}
+              value={telefone}
+              onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
               erro={erros.telefone}
             />
           </div>
@@ -125,40 +149,43 @@ export default function ClienteForm() {
 
         <fieldset>
           <legend>Endereço</legend>
-          <div className="linha-cep">
+          <div className="linha-busca">
             <Campo
               label="CEP"
               name="cep"
-              required
-              autoComplete="postal-code"
-              inputMode="numeric"
               placeholder="00000-000"
-              value={form.cep}
+              value={cep}
               onChange={handleCepChange}
-              erro={erros.cep || cep.erro}
+              erro={erros.cep || erroCep}
               ajuda="O endereço é preenchido automaticamente pelo ViaCEP."
             />
-            <button type="button" className="secundario" onClick={() => consultarCep(form.cep)} disabled={cep.carregando}>
+            <button type="button" className="secundario" onClick={() => consultarCep(cep)} disabled={carregandoCep}>
               Buscar CEP
             </button>
-            {cep.carregando && <Carregando texto="Consultando CEP..." />}
+            {carregandoCep && <Carregando texto="Consultando CEP..." />}
           </div>
-          {avisoCep && <Alerta tipo="sucesso">{avisoCep}</Alerta>}
+          <Alerta tipo="sucesso" texto={avisoCep} />
 
           <div className="grade">
-            <Campo label="Logradouro" name="logradouro" required value={form.logradouro} onChange={handleChange} erro={erros.logradouro} />
-            <Campo label="Número" name="numero" required ref={numeroRef} value={form.numero} onChange={handleChange} erro={erros.numero} />
-            <Campo label="Complemento" name="complemento" value={form.complemento} onChange={handleChange} />
-            <Campo label="Bairro" name="bairro" required value={form.bairro} onChange={handleChange} erro={erros.bairro} />
-            <Campo label="Cidade" name="cidade" required value={form.cidade} onChange={handleChange} erro={erros.cidade} />
-            <Campo label="UF" name="uf" como="select" required value={form.uf} onChange={handleChange} erro={erros.uf}>
+            <Campo
+              label="Logradouro"
+              name="logradouro"
+              value={logradouro}
+              onChange={(e) => setLogradouro(e.target.value)}
+              erro={erros.logradouro}
+            />
+            <Campo label="Número" name="numero" value={numero} onChange={(e) => setNumero(e.target.value)} erro={erros.numero} />
+            <Campo label="Complemento" name="complemento" value={complemento} onChange={(e) => setComplemento(e.target.value)} />
+            <Campo label="Bairro" name="bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} erro={erros.bairro} />
+            <Campo label="Cidade" name="cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} erro={erros.cidade} />
+            <CampoSelect label="UF" name="uf" value={uf} onChange={(e) => setUf(e.target.value)} erro={erros.uf}>
               <option value="">Selecione</option>
               {UFS.map((sigla) => (
                 <option key={sigla} value={sigla}>
                   {sigla}
                 </option>
               ))}
-            </Campo>
+            </CampoSelect>
           </div>
         </fieldset>
 
@@ -172,3 +199,5 @@ export default function ClienteForm() {
     </section>
   )
 }
+
+export default ClienteForm

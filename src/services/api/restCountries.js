@@ -1,92 +1,66 @@
 import axios from 'axios'
-import { normalizar } from '../formatos'
 
-// REST Countries v5: exige chave (VITE_RESTCOUNTRIES_KEY no .env) com "localhost"
-// liberado nas origens CORS da chave, no painel https://restcountries.com/api-keys.
+// REST Countries v5: precisa de uma chave (VITE_RESTCOUNTRIES_KEY no .env)
+// e de "localhost" liberado nas origens da chave, no painel do site.
 const restCountries = axios.create({
-  baseURL: import.meta.env.VITE_RESTCOUNTRIES_URL || 'https://api.restcountries.com/countries/v5',
-  timeout: 10000,
-  headers: { Authorization: `Bearer ${import.meta.env.VITE_RESTCOUNTRIES_KEY || ''}` },
+  baseURL: import.meta.env.VITE_RESTCOUNTRIES_URL,
+  headers: { Authorization: 'Bearer ' + import.meta.env.VITE_RESTCOUNTRIES_KEY },
 })
 
-// Só pedimos os campos que usamos.
-const CAMPOS = [
-  'names.common',
-  'names.translations.por',
-  'codes.alpha_2',
-  'currencies',
-  'flag.url_svg',
-  'flag.url_png',
-  'flag.description',
-  'capitals.name',
-  'capitals.coordinates',
-  'coordinates',
-].join(',')
+// Campos que pedimos para a API (assim a resposta vem menor)
+const CAMPOS = 'names.common,names.translations.por,codes.alpha_2,currencies,flag.url_svg,capitals.name'
 
-// Converte o formato da API para o formato usado no cadastro de destinos.
-function paraPais(item) {
-  const moeda = item.currencies?.[0] || {}
-  const capital = item.capitals?.[0]
-  const nome = item.names?.translations?.por?.common || item.names?.common || ''
+// Transforma o país no formato da API no formato do nosso cadastro de destinos
+const converterPais = (item) => {
+  let nome = item.names.common
+  if (item.names.translations && item.names.translations.por) {
+    nome = item.names.translations.por.common
+  }
+
+  let moeda = { code: '', name: '', symbol: '' }
+  if (item.currencies && item.currencies.length > 0) {
+    moeda = item.currencies[0]
+  }
+
+  let capital = ''
+  if (item.capitals && item.capitals.length > 0) {
+    capital = item.capitals[0].name
+  }
+
   return {
     pais: nome,
-    paisCodigo: item.codes?.alpha_2 || '',
-    capital: capital?.name || '',
-    moedaCodigo: moeda.code || '',
-    moedaNome: moeda.name || '',
-    moedaSimbolo: moeda.symbol || '',
-    bandeiraUrl: item.flag?.url_svg || item.flag?.url_png || '',
-    bandeiraAlt: `Bandeira de ${nome}`,
-    latitude: capital?.coordinates?.lat ?? item.coordinates?.lat ?? null,
-    longitude: capital?.coordinates?.lng ?? item.coordinates?.lng ?? null,
+    paisCodigo: item.codes.alpha_2,
+    capital: capital,
+    moedaCodigo: moeda.code,
+    moedaNome: moeda.name,
+    moedaSimbolo: moeda.symbol,
+    bandeiraUrl: item.flag.url_svg,
   }
 }
 
-function mensagemDeErro(erro) {
-  const status = erro.response?.status
-  if (!import.meta.env.VITE_RESTCOUNTRIES_KEY || status === 401) {
-    return 'Chave da REST Countries ausente ou inválida (VITE_RESTCOUNTRIES_KEY no .env).'
+// Pesquisa países pelo nome (em português ou inglês) e devolve até 10
+export const buscarPaises = async (nome) => {
+  const resposta = await restCountries.get('', {
+    params: { q: nome, response_fields: CAMPOS, limit: 100 },
+  })
+  const paises = resposta.data.data.objects.map(converterPais)
+
+  // A API também procura o texto em outros campos (ex.: "fra" na moeda "Franc").
+  // Por isso mostramos primeiro os países cujo NOME contém o que foi digitado.
+  const busca = nome.trim().toLowerCase()
+  const peloNome = paises.filter((pais) => pais.pais.toLowerCase().includes(busca))
+
+  if (peloNome.length > 0) {
+    return peloNome.slice(0, 10)
   }
-  if (erro.response?.data?.errors?.[0]?.code === 'general.origin_not_allowed') {
-    return 'Este endereço não está liberado na chave da REST Countries (adicione "localhost" no painel).'
-  }
-  if (status === 429) return 'Muitas consultas seguidas. Aguarde alguns segundos.'
-  if (status === 403) return 'Limite mensal da REST Countries atingido.'
-  return 'Não foi possível consultar a REST Countries.'
+  return paises.slice(0, 10)
 }
 
-// Pesquisa países pelo nome (a busca "q" também cobre as traduções, ex.: "Alemanha").
-export async function buscarPaises(nome) {
-  const termo = nome.trim()
-  if (termo.length < 2) {
-    throw new Error('Digite pelo menos 2 letras do país.')
-  }
-
-  try {
-    // A busca "q" também encontra o termo em outros campos (ex.: "fra" na moeda "Franc")
-    // e devolve em ordem alfabética. Pedimos até 100 e ordenamos pela semelhança do NOME.
-    const { data } = await restCountries.get('', {
-      params: { q: termo, response_fields: CAMPOS, limit: 100 },
-    })
-    const objetos = data.data?.objects || []
-    if (!objetos.length) throw new Error('Nenhum país encontrado com esse nome.')
-
-    const alvo = normalizar(termo)
-    const relevancia = (item) => {
-      const nomes = [item.names?.translations?.por?.common, item.names?.common].map((n) => normalizar(n || ''))
-      if (nomes.some((n) => n === alvo)) return 0
-      if (nomes.some((n) => n.startsWith(alvo))) return 1
-      if (nomes.some((n) => n.includes(alvo))) return 2
-      return 3
-    }
-
-    return objetos
-      .map((item) => ({ item, nota: relevancia(item) }))
-      .sort((a, b) => a.nota - b.nota) // sort estável: mantém a ordem alfabética no empate
-      .slice(0, 10)
-      .map(({ item }) => paraPais(item))
-  } catch (erro) {
-    if (!erro.response) throw erro
-    throw new Error(mensagemDeErro(erro), { cause: erro })
-  }
+// Mensagem amigável para cada tipo de erro da REST Countries
+export const mensagemErroPaises = (erro) => {
+  if (!erro.response) return 'Sem conexão com a REST Countries. Tente novamente.'
+  if (erro.response.status === 401) return 'Chave da REST Countries inválida (confira o .env).'
+  if (erro.response.status === 403) return 'Endereço não liberado na chave da REST Countries ou limite mensal atingido.'
+  if (erro.response.status === 429) return 'Muitas consultas seguidas. Aguarde alguns segundos.'
+  return 'Não foi possível consultar a REST Countries agora.'
 }

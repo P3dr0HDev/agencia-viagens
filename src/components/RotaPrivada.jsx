@@ -1,13 +1,23 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../services/hooks/useAuth'
+import { useContext, useEffect } from 'react'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { AuthContext } from '../context/AuthContext'
 
-// Protege as rotas internas: sem sessão, manda para o login lembrando a página pedida.
-export default function RotaPrivada() {
-  const { logado } = useAuth()
-  const location = useLocation()
+// Protege as telas internas: sem login, manda para a tela de login.
+const RotaPrivada = () => {
+  const { usuario } = useContext(AuthContext)
+  const navigate = useNavigate()
 
-  if (!logado) {
-    return <Navigate to="/login" replace state={{ de: location.pathname }} />
-  }
+  useEffect(() => {
+    if (!usuario) {
+      navigate('/login')
+    }
+  }, [usuario, navigate])
+
+  // Enquanto redireciona, não mostra nada
+  if (!usuario) return null
+
+  // O Outlet mostra a rota filha (Layout e as telas)
   return <Outlet />
 }
+
+export default RotaPrivada

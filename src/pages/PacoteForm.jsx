@@ -1,22 +1,31 @@
-import { useRef, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Campo from '../components/Campo'
+import CampoSelect from '../components/CampoSelect'
 import PrevisaoTempo from '../components/PrevisaoTempo'
-import { PACOTE_VAZIO, calcularDuracao, descreverDuracao, hojeIso, validarPacote } from '../interfaces/pacote'
+import { MensagemContext } from '../context/MensagemContext'
 import { descreverMoeda } from '../interfaces/destino'
-import { useColecao } from '../services/hooks/useColecao'
+import { PACOTE_VAZIO, calcularDuracao, descreverDuracao, hoje, validarPacote } from '../interfaces/pacote'
+import { temErros } from '../interfaces/validacao'
+import { atualizarItem, buscarItem, criarItem, listarItens } from '../services/storage'
 
-// Mesmo formulário para incluir (/pacotes/novo) e alterar (/pacotes/:id/editar).
-export default function PacoteForm() {
+// O mesmo formulário serve para incluir (/pacotes/novo) e alterar (/pacotes/:id/editar)
+const PacoteForm = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { buscarPorId, criar, atualizar } = useColecao('pacotes')
-  const { itens: destinos } = useColecao('destinos')
-  const existente = id ? buscarPorId(id) : null
+  const { mostrarMensagem } = useContext(MensagemContext)
+  const destinos = listarItens('destinos')
 
-  const [form, setForm] = useState(() => ({ ...PACOTE_VAZIO, ...existente, preco: existente?.preco ?? '' }))
+  const existente = id ? buscarItem('pacotes', id) : null
+  const inicial = existente || PACOTE_VAZIO
+
+  const [nome, setNome] = useState(inicial.nome)
+  const [destinoId, setDestinoId] = useState(inicial.destinoId)
+  const [dataInicio, setDataInicio] = useState(inicial.dataInicio)
+  const [dataFim, setDataFim] = useState(inicial.dataFim)
+  const [preco, setPreco] = useState(inicial.preco)
+  const [descricao, setDescricao] = useState(inicial.descricao)
   const [erros, setErros] = useState({})
-  const formRef = useRef(null)
 
   if (id && !existente) {
     return (
@@ -27,10 +36,10 @@ export default function PacoteForm() {
     )
   }
 
-  if (!destinos.length) {
+  if (destinos.length === 0) {
     return (
       <section>
-        <h1>{existente ? 'Editar pacote' : 'Novo pacote'}</h1>
+        <h1>Novo pacote</h1>
         <p>Para criar um pacote, cadastre primeiro um destino.</p>
         <Link className="botao" to="/destinos/novo">
           Cadastrar destino
@@ -39,56 +48,49 @@ export default function PacoteForm() {
     )
   }
 
-  const destino = destinos.find((d) => d.id === form.destinoId)
-  const duracao = calcularDuracao(form.dataInicio, form.dataFim)
-  const hoje = hojeIso()
+  // Destino escolhido no select (para mostrar bandeira, moeda e previsão do tempo)
+  const destino = destinos.find((d) => d.id === destinoId)
+  const duracao = calcularDuracao(dataInicio, dataFim)
 
-  function handleChange(event) {
-    const { name, value } = event.target
-    setForm((atual) => ({ ...atual, [name]: value }))
-    setErros((atual) => ({ ...atual, [name]: undefined }))
-  }
-
-  function handleSubmit(event) {
+  const handleSubmit = (event) => {
     event.preventDefault()
-    const novosErros = validarPacote(form, { destinos, novo: !existente })
-    setErros(novosErros)
-    if (Object.keys(novosErros).length) {
-      setTimeout(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus(), 0)
-      return
+
+    const pacote = {
+      nome: nome.trim(),
+      destinoId,
+      dataInicio,
+      dataFim,
+      preco: preco === '' ? '' : Number(preco),
+      descricao: descricao.trim(),
     }
 
-    const dados = {
-      ...form,
-      nome: form.nome.trim(),
-      descricao: form.descricao.trim(),
-      preco: Number(form.preco),
-      duracaoDias: duracao,
-    }
+    const novosErros = validarPacote(pacote, !existente)
+    setErros(novosErros)
+    if (temErros(novosErros)) return
+
     if (existente) {
-      atualizar(id, dados)
-      navigate('/pacotes', { state: { mensagem: `Pacote "${dados.nome}" atualizado.` } })
+      atualizarItem('pacotes', id, pacote)
+      mostrarMensagem('Pacote "' + pacote.nome + '" atualizado.')
     } else {
-      criar(dados)
-      navigate('/pacotes', { state: { mensagem: `Pacote "${dados.nome}" cadastrado.` } })
+      criarItem('pacotes', pacote)
+      mostrarMensagem('Pacote "' + pacote.nome + '" cadastrado.')
     }
+    navigate('/pacotes')
   }
 
   return (
     <section>
       <h1>{existente ? 'Editar pacote' : 'Novo pacote'}</h1>
 
-      <form ref={formRef} className="formulario" onSubmit={handleSubmit} noValidate>
+      <form className="formulario" onSubmit={handleSubmit} noValidate>
         <fieldset>
           <legend>Pacote</legend>
-          <Campo label="Nome do pacote" name="nome" required value={form.nome} onChange={handleChange} erro={erros.nome} />
-          <Campo
+          <Campo label="Nome do pacote" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
+          <CampoSelect
             label="Destino"
             name="destinoId"
-            como="select"
-            required
-            value={form.destinoId}
-            onChange={handleChange}
+            value={destinoId}
+            onChange={(e) => setDestinoId(e.target.value)}
             erro={erros.destinoId}
             ajuda="Não encontrou? Cadastre o destino na tela Destinos."
           >
@@ -98,12 +100,12 @@ export default function PacoteForm() {
                 {d.cidade} – {d.pais}
               </option>
             ))}
-          </Campo>
+          </CampoSelect>
 
           {destino && (
             <div className="destino-escolhido">
               <div className="pais-selecionado">
-                {destino.bandeiraUrl && <img className="bandeira" src={destino.bandeiraUrl} alt="" />}
+                <img className="bandeira" src={destino.bandeiraUrl} alt="" />
                 <div>
                   <strong>
                     {destino.cidade}, {destino.pais}
@@ -124,53 +126,50 @@ export default function PacoteForm() {
               label="Início"
               name="dataInicio"
               type="date"
-              required
-              min={existente ? undefined : hoje}
-              value={form.dataInicio}
-              onChange={handleChange}
+              min={existente ? undefined : hoje()}
+              value={dataInicio}
+              onChange={(e) => setDataInicio(e.target.value)}
               erro={erros.dataInicio}
             />
             <Campo
               label="Término"
               name="dataFim"
               type="date"
-              required
-              min={form.dataInicio || (existente ? undefined : hoje)}
-              value={form.dataFim}
-              onChange={handleChange}
+              min={dataInicio}
+              value={dataFim}
+              onChange={(e) => setDataFim(e.target.value)}
               erro={erros.dataFim}
             />
             <Campo
               label="Preço por pessoa (R$)"
               name="preco"
               type="number"
-              required
               min="0.01"
               step="0.01"
-              inputMode="decimal"
-              value={form.preco}
-              onChange={handleChange}
+              value={preco}
+              onChange={(e) => setPreco(e.target.value)}
               erro={erros.preco}
             />
           </div>
-          <p className="duracao" aria-live="polite">
+          <p className="duracao">
             Duração: <strong>{descreverDuracao(duracao)}</strong>
           </p>
         </fieldset>
 
         <fieldset>
           <legend>Descrição</legend>
-          <Campo
-            label="O que está incluído (opcional)"
-            name="descricao"
-            como="textarea"
-            rows={3}
-            maxLength={500}
-            value={form.descricao}
-            onChange={handleChange}
-            erro={erros.descricao}
-            ajuda={`${form.descricao.length}/500 caracteres`}
-          />
+          <div className="campo">
+            <label htmlFor="descricao">O que está incluído (opcional)</label>
+            <textarea
+              id="descricao"
+              name="descricao"
+              rows={3}
+              maxLength={500}
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+            <small className="campo-ajuda">{descricao.length}/500 caracteres</small>
+          </div>
         </fieldset>
 
         <div className="acoes">
@@ -183,3 +182,5 @@ export default function PacoteForm() {
     </section>
   )
 }
+
+export default PacoteForm

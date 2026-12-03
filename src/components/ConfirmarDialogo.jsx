@@ -1,28 +1,23 @@
-import { useEffect, useRef } from 'react'
-
-// Caixa de confirmação acessível usando o <dialog> nativo (foco preso e Esc já inclusos).
-export default function ConfirmarDialogo({ aberto, titulo, mensagem, textoConfirmar = 'Confirmar', onConfirmar, onCancelar }) {
-  const ref = useRef(null)
-
-  useEffect(() => {
-    const dialogo = ref.current
-    if (!dialogo) return
-    if (aberto && !dialogo.open) dialogo.showModal()
-    if (!aberto && dialogo.open) dialogo.close()
-  }, [aberto])
+// Caixa de confirmação (ex.: antes de excluir). Só aparece quando "aberto" é true.
+const ConfirmarDialogo = ({ aberto, titulo, mensagem, onConfirmar, onCancelar }) => {
+  if (!aberto) return null
 
   return (
-    <dialog ref={ref} className="dialogo" aria-labelledby="dialogo-titulo" onCancel={onCancelar}>
-      <h2 id="dialogo-titulo">{titulo}</h2>
-      <p>{mensagem}</p>
-      <div className="acoes">
-        <button type="button" className="secundario" onClick={onCancelar}>
-          Cancelar
-        </button>
-        <button type="button" className="perigo" onClick={onConfirmar}>
-          {textoConfirmar}
-        </button>
+    <div className="dialogo-fundo">
+      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
+        <h2 id="dialogo-titulo">{titulo}</h2>
+        <p>{mensagem}</p>
+        <div className="acoes">
+          <button type="button" className="secundario" onClick={onCancelar} autoFocus>
+            Cancelar
+          </button>
+          <button type="button" className="perigo" onClick={onConfirmar}>
+            Excluir
+          </button>
+        </div>
       </div>
-    </dialog>
+    </div>
   )
 }
+
+export default ConfirmarDialogo

@@ -83,7 +83,7 @@ button {
   padding: 4px 0;
 }
 
-.menu a.active {
+.menu a.ativo {
   color: var(--destaque);
   font-weight: 700;
 }
@@ -361,14 +361,28 @@ button:disabled {
   }
 }
 
+/* Fundo escuro que cobre a tela atrás da caixa de confirmação */
+.dialogo-fundo {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.4);
+  z-index: 20;
+}
+
 .dialogo {
+  width: 100%;
   max-width: 420px;
+  padding: 16px;
+  background: #ffffff;
   border: 1px solid var(--borda);
   border-radius: 6px;
 }
 
-.dialogo::backdrop {
-  background: rgb(0 0 0 / 0.4);
+.dialogo h2 {
+  margin-top: 0;
 }
 
 /* Celular: tabela vira lista de cartões e filtros empilham. */

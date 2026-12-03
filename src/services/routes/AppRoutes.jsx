@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import RotaPrivada from '../../components/RotaPrivada'
 import Login from '../../pages/Login'
@@ -12,7 +12,8 @@ import PacoteForm from '../../pages/PacoteForm'
 import PacoteDetalhe from '../../pages/PacoteDetalhe'
 import NaoEncontrado from '../../pages/NaoEncontrado'
 
-export default function AppRoutes() {
+// Todas as rotas do sistema
+const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -20,7 +21,7 @@ export default function AppRoutes() {
       {/* Tudo daqui para baixo exige login (simulado). */}
       <Route element={<RotaPrivada />}>
         <Route element={<Layout />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<Dashboard />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/clientes/novo" element={<ClienteForm />} />
@@ -38,3 +39,5 @@ export default function AppRoutes() {
     </Routes>
   )
 }
+
+export default AppRoutes

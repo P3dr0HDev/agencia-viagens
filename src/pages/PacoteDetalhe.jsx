@@ -1,15 +1,14 @@
 import { Link, useParams } from 'react-router-dom'
 import PrevisaoTempo from '../components/PrevisaoTempo'
-import { calcularDuracao, descreverDuracao } from '../interfaces/pacote'
 import { descreverMoeda } from '../interfaces/destino'
-import { buscarPorId } from '../services/storage'
+import { calcularDuracao, descreverDuracao } from '../interfaces/pacote'
+import { buscarItem } from '../services/storage'
 import { formatarData, formatarMoeda } from '../services/formatos'
 
-// Detalhe do pacote com a previsão do tempo do destino (demonstração exigida no PDF).
-export default function PacoteDetalhe() {
+// Detalhe do pacote + previsão do tempo do destino (demonstração pedida no trabalho)
+const PacoteDetalhe = () => {
   const { id } = useParams()
-  const pacote = buscarPorId('pacotes', id)
-  const destino = pacote ? buscarPorId('destinos', pacote.destinoId) : null
+  const pacote = buscarItem('pacotes', id)
 
   if (!pacote) {
     return (
@@ -20,6 +19,8 @@ export default function PacoteDetalhe() {
     )
   }
 
+  const destino = buscarItem('destinos', pacote.destinoId)
+
   return (
     <section>
       <div className="titulo-pagina">
@@ -28,7 +29,7 @@ export default function PacoteDetalhe() {
           <Link className="botao secundario" to="/pacotes">
             Voltar
           </Link>
-          <Link className="botao" to={`/pacotes/${pacote.id}/editar`}>
+          <Link className="botao" to={'/pacotes/' + pacote.id + '/editar'}>
             Editar
           </Link>
         </div>
@@ -37,7 +38,7 @@ export default function PacoteDetalhe() {
       <div className="detalhe cartao">
         {destino ? (
           <div className="pais-selecionado">
-            {destino.bandeiraUrl && <img className="bandeira" src={destino.bandeiraUrl} alt={`Bandeira: ${destino.pais}`} />}
+            <img className="bandeira" src={destino.bandeiraUrl} alt={'Bandeira: ' + destino.pais} />
             <div>
               <strong>
                 {destino.cidade}, {destino.pais}
@@ -59,21 +60,19 @@ export default function PacoteDetalhe() {
           <dd>{descreverDuracao(calcularDuracao(pacote.dataInicio, pacote.dataFim))}</dd>
           <dt>Preço por pessoa</dt>
           <dd className="preco">{formatarMoeda(pacote.preco)}</dd>
-          {pacote.descricao && (
-            <>
-              <dt>Incluído</dt>
-              <dd>{pacote.descricao}</dd>
-            </>
-          )}
+          <dt>Incluído</dt>
+          <dd>{pacote.descricao || '—'}</dd>
         </dl>
       </div>
 
       {destino && (
-        <>
+        <div>
           <h2>Previsão do tempo no destino</h2>
           <PrevisaoTempo destino={destino} />
-        </>
+        </div>
       )}
     </section>
   )
 }
+
+export default PacoteDetalhe

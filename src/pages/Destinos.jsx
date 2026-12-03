@@ -1,138 +1,133 @@
-import { useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import Alerta from '../components/Alerta'
+import { useContext, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Campo from '../components/Campo'
+import CampoSelect from '../components/CampoSelect'
 import ConfirmarDialogo from '../components/ConfirmarDialogo'
-import Tabela from '../components/Tabela'
+import { MensagemContext } from '../context/MensagemContext'
 import { descreverMoeda } from '../interfaces/destino'
 import { useColecao } from '../services/hooks/useColecao'
-import { listar } from '../services/storage'
-import { normalizar } from '../services/formatos'
+import { listarItens } from '../services/storage'
+import { contemTexto } from '../services/formatos'
 
-export default function Destinos() {
+const Destinos = () => {
   const { itens: destinos, excluir } = useColecao('destinos')
-  const location = useLocation()
-  const navigate = useNavigate()
+  const { mostrarMensagem, limparMensagem } = useContext(MensagemContext)
 
-  const [mensagem, setMensagem] = useState(location.state?.mensagem || '')
-  const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
   const [moeda, setMoeda] = useState('')
   const [paraExcluir, setParaExcluir] = useState(null)
 
-  const moedas = useMemo(
-    () => [...new Set(destinos.map((d) => d.moedaCodigo).filter(Boolean))].sort(),
-    [destinos],
-  )
+  // Lista de moedas (sem repetir) para o filtro
+  const moedas = []
+  destinos.forEach((d) => {
+    if (d.moedaCodigo && !moedas.includes(d.moedaCodigo)) {
+      moedas.push(d.moedaCodigo)
+    }
+  })
 
-  const filtrados = useMemo(() => {
-    const termo = normalizar(busca.trim())
-    return destinos
-      .filter((d) => !moeda || d.moedaCodigo === moeda)
-      .filter((d) => !termo || [d.cidade, d.pais].some((v) => normalizar(v).includes(termo)))
-      .sort((a, b) => a.cidade.localeCompare(b.cidade, 'pt-BR'))
-  }, [destinos, busca, moeda])
+  const filtrados = destinos
+    .filter((d) => moeda === '' || d.moedaCodigo === moeda)
+    .filter((d) => contemTexto(d.cidade, busca) || contemTexto(d.pais, busca))
+    .sort((a, b) => a.cidade.localeCompare(b.cidade))
 
-  function fecharMensagem() {
-    setMensagem('')
-    navigate(location.pathname, { replace: true, state: null })
-  }
-
-  // Não deixa excluir destino usado em algum pacote (integridade dos dados).
-  function pedirExclusao(destino) {
-    setMensagem('')
-    const emUso = listar('pacotes').filter((p) => p.destinoId === destino.id).length
-    if (emUso) {
-      setErro(`"${destino.cidade}" está em ${emUso} pacote(s). Exclua ou altere esses pacotes antes.`)
+  // Não deixa excluir destino que está sendo usado em algum pacote
+  const pedirExclusao = (destino) => {
+    const pacotes = listarItens('pacotes').filter((p) => p.destinoId === destino.id)
+    if (pacotes.length > 0) {
+      mostrarMensagem(
+        '"' + destino.cidade + '" está em ' + pacotes.length + ' pacote(s). Exclua ou altere esses pacotes antes.',
+        'erro',
+      )
       return
     }
-    setErro('')
     setParaExcluir(destino)
   }
 
-  function confirmarExclusao() {
+  const confirmarExclusao = () => {
     excluir(paraExcluir.id)
-    setMensagem(`Destino "${paraExcluir.cidade}" excluído.`)
+    mostrarMensagem('Destino "' + paraExcluir.cidade + '" excluído.')
     setParaExcluir(null)
   }
-
-  const colunas = [
-    {
-      titulo: 'Bandeira',
-      render: (d) =>
-        d.bandeiraUrl ? <img className="bandeira" src={d.bandeiraUrl} alt={`Bandeira: ${d.pais}`} /> : '—',
-    },
-    { titulo: 'Cidade', campo: 'cidade' },
-    { titulo: 'País', campo: 'pais' },
-    { titulo: 'Moeda', render: descreverMoeda },
-    {
-      titulo: 'Ações',
-      render: (d) => (
-        <div className="acoes">
-          <Link className="botao secundario" to={`/destinos/${d.id}/editar`} aria-label={`Editar ${d.cidade}`}>
-            Editar
-          </Link>
-          <button type="button" className="perigo" onClick={() => pedirExclusao(d)} aria-label={`Excluir ${d.cidade}`}>
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
 
   return (
     <section>
       <div className="titulo-pagina">
         <h1>Destinos</h1>
-        <Link className="botao" to="/destinos/novo">
+        <Link className="botao" to="/destinos/novo" onClick={limparMensagem}>
           Novo destino
         </Link>
       </div>
 
-      <Alerta tipo="sucesso" onFechar={fecharMensagem}>
-        {mensagem}
-      </Alerta>
-      <Alerta tipo="erro" onFechar={() => setErro('')}>
-        {erro}
-      </Alerta>
-
-      <div className="filtros" role="search">
+      <div className="filtros">
         <Campo
           label="Pesquisar"
+          name="busca"
           type="search"
           placeholder="Cidade ou país"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-        <Campo label="Moeda" como="select" value={moeda} onChange={(e) => setMoeda(e.target.value)}>
+        <CampoSelect label="Moeda" name="filtroMoeda" value={moeda} onChange={(e) => setMoeda(e.target.value)}>
           <option value="">Todas</option>
           {moedas.map((codigo) => (
             <option key={codigo} value={codigo}>
               {codigo}
             </option>
           ))}
-        </Campo>
+        </CampoSelect>
       </div>
 
-      <p className="contagem" aria-live="polite">
+      <p className="contagem">
         {filtrados.length} de {destinos.length} destino(s)
       </p>
 
-      <Tabela
-        legenda="Lista de destinos"
-        colunas={colunas}
-        itens={filtrados}
-        vazio={destinos.length ? 'Nenhum destino corresponde à pesquisa.' : 'Nenhum destino cadastrado ainda.'}
-      />
+      {filtrados.length === 0 ? (
+        <p className="tabela-vazia">Nenhum destino encontrado.</p>
+      ) : (
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th>Bandeira</th>
+              <th>Cidade</th>
+              <th>País</th>
+              <th>Moeda</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtrados.map((destino) => (
+              <tr key={destino.id}>
+                <td data-titulo="Bandeira">
+                  <img className="bandeira" src={destino.bandeiraUrl} alt={'Bandeira: ' + destino.pais} />
+                </td>
+                <td data-titulo="Cidade">{destino.cidade}</td>
+                <td data-titulo="País">{destino.pais}</td>
+                <td data-titulo="Moeda">{descreverMoeda(destino)}</td>
+                <td data-titulo="Ações">
+                  <div className="acoes">
+                    <Link className="botao secundario" to={'/destinos/' + destino.id + '/editar'} onClick={limparMensagem}>
+                      Editar
+                    </Link>
+                    <button type="button" className="perigo" onClick={() => pedirExclusao(destino)}>
+                      Excluir
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <ConfirmarDialogo
-        aberto={!!paraExcluir}
+        aberto={paraExcluir !== null}
         titulo="Excluir destino"
-        mensagem={`Tem certeza que deseja excluir "${paraExcluir?.cidade}"? Esta ação não pode ser desfeita.`}
-        textoConfirmar="Excluir"
+        mensagem={paraExcluir ? 'Tem certeza que deseja excluir "' + paraExcluir.cidade + '"?' : ''}
         onConfirmar={confirmarExclusao}
         onCancelar={() => setParaExcluir(null)}
       />
     </section>
   )
 }
+
+export default Destinos

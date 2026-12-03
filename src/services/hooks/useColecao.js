@@ -1,40 +1,15 @@
-import { useCallback, useState } from 'react'
-import * as storage from '../storage'
+import { useState } from 'react'
+import { excluirItem, listarItens } from '../storage'
 
-// Hook genérico de CRUD: mantém a lista em estado do React e sincronizada com o LocalStorage.
-// Usado pelos três cadastros (clientes, destinos e pacotes).
-export function useColecao(colecao) {
-  const [itens, setItens] = useState(() => storage.listar(colecao))
+// Hook personalizado usado nas telas de lista (clientes, destinos e pacotes):
+// guarda a lista em um useState e mantém o LocalStorage atualizado ao excluir.
+export const useColecao = (colecao) => {
+  const [itens, setItens] = useState(listarItens(colecao))
 
-  const recarregar = useCallback(() => setItens(storage.listar(colecao)), [colecao])
+  const excluir = (id) => {
+    excluirItem(colecao, id)
+    setItens(listarItens(colecao)) // relê a lista para a tela atualizar
+  }
 
-  const buscarPorId = useCallback((id) => storage.buscarPorId(colecao, id), [colecao])
-
-  const criar = useCallback(
-    (dados) => {
-      const item = storage.criar(colecao, dados)
-      recarregar()
-      return item
-    },
-    [colecao, recarregar],
-  )
-
-  const atualizar = useCallback(
-    (id, dados) => {
-      const item = storage.atualizar(colecao, id, dados)
-      recarregar()
-      return item
-    },
-    [colecao, recarregar],
-  )
-
-  const excluir = useCallback(
-    (id) => {
-      storage.excluir(colecao, id)
-      recarregar()
-    },
-    [colecao, recarregar],
-  )
-
-  return { itens, buscarPorId, criar, atualizar, excluir }
+  return { itens, excluir }
 }

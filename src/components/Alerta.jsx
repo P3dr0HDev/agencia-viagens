@@ -1,10 +1,11 @@
-// Mensagem de sucesso, erro ou informação. role="alert"/"status" faz o leitor de tela anunciar.
-export default function Alerta({ tipo = 'info', children, onFechar }) {
-  if (!children) return null
+// Mensagem de sucesso ou erro. Só aparece se tiver texto (renderização condicional).
+// role="alert" faz o leitor de tela anunciar a mensagem.
+const Alerta = ({ tipo, texto, onFechar }) => {
+  if (!texto) return null
 
   return (
-    <div className={`alerta alerta-${tipo}`} role={tipo === 'erro' ? 'alert' : 'status'}>
-      <span>{children}</span>
+    <div className={'alerta alerta-' + tipo} role="alert">
+      <span>{texto}</span>
       {onFechar && (
         <button type="button" onClick={onFechar} aria-label="Fechar mensagem">
           ×
@@ -13,3 +14,5 @@ export default function Alerta({ tipo = 'info', children, onFechar }) {
     </div>
   )
 }
+
+export default Alerta

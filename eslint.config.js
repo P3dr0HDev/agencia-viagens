@@ -17,5 +17,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Permite exportar o Context junto com o Provider no mesmo arquivo (padrão visto em aula)
+      'react-refresh/only-export-components': ['error', { allowExportNames: ['AuthContext', 'MensagemContext'] }],
+    },
   },
 ])

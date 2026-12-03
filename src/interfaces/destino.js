@@ -1,7 +1,5 @@
-import { normalizar } from '../services/formatos'
-
-// Formato de um destino (o que é salvo em travel:destinos, além de id e criadoEm).
-// País, moeda e bandeira vêm da REST Countries; latitude/longitude da cidade vêm da Open-Meteo.
+// Formato de um destino. País, moeda e bandeira vêm da REST Countries;
+// latitude/longitude da cidade vêm da Open-Meteo (usadas na previsão do tempo).
 export const DESTINO_VAZIO = {
   cidade: '',
   pais: '',
@@ -15,34 +13,27 @@ export const DESTINO_VAZIO = {
   longitude: null,
 }
 
-// Nome da moeda em português usando o próprio navegador (a API devolve em inglês).
-const nomesMoeda = new Intl.DisplayNames(['pt-BR'], { type: 'currency' })
-export function nomeMoeda(codigo, padrao = '') {
-  try {
-    return codigo ? nomesMoeda.of(codigo) : padrao
-  } catch {
-    return padrao
-  }
-}
-
-export function descreverMoeda(destino) {
+// Ex.: "EUR – Euro (€)"
+export const descreverMoeda = (destino) => {
   if (!destino.moedaCodigo) return '—'
-  const simbolo = destino.moedaSimbolo ? ` (${destino.moedaSimbolo})` : ''
-  return `${destino.moedaCodigo} – ${nomeMoeda(destino.moedaCodigo, destino.moedaNome)}${simbolo}`
+  return destino.moedaCodigo + ' – ' + destino.moedaNome + ' (' + destino.moedaSimbolo + ')'
 }
 
-// Retorna { campo: 'mensagem' }; objeto vazio = válido.
-export function validarDestino(destino, outros = []) {
+// Retorna um objeto com as mensagens de erro. Objeto vazio = tudo certo.
+// "outros" = os demais destinos, para não cadastrar o mesmo duas vezes.
+export const validarDestino = (destino, outros) => {
   const erros = {}
-  const cidade = destino.cidade.trim()
+  const cidade = destino.cidade.trim().toLowerCase()
 
-  if (!destino.paisCodigo) erros.pais = 'Pesquise e selecione um país.'
-  if (!cidade) erros.cidade = 'Informe a cidade.'
-  else if (cidade.length < 2) erros.cidade = 'A cidade precisa ter pelo menos 2 letras.'
-  else if (
-    outros.some((d) => d.paisCodigo === destino.paisCodigo && normalizar(d.cidade) === normalizar(cidade))
-  ) {
-    erros.cidade = 'Este destino já está cadastrado.'
+  if (destino.paisCodigo === '') erros.pais = 'Pesquise e selecione um país.'
+
+  if (cidade === '') {
+    erros.cidade = 'Informe a cidade.'
+  } else if (cidade.length < 2) {
+    erros.cidade = 'A cidade precisa ter pelo menos 2 letras.'
+  } else {
+    const repetido = outros.find((d) => d.paisCodigo === destino.paisCodigo && d.cidade.toLowerCase() === cidade)
+    if (repetido) erros.cidade = 'Este destino já está cadastrado.'
   }
 
   return erros
