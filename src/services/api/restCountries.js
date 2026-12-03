@@ -2,9 +2,11 @@ import axios from 'axios'
 
 // REST Countries v5: precisa de uma chave (VITE_RESTCOUNTRIES_KEY no .env)
 // e de "localhost" liberado nas origens da chave, no painel do site.
+const CHAVE = (import.meta.env.VITE_RESTCOUNTRIES_KEY || '').trim()
+
 const restCountries = axios.create({
   baseURL: import.meta.env.VITE_RESTCOUNTRIES_URL,
-  headers: { Authorization: 'Bearer ' + import.meta.env.VITE_RESTCOUNTRIES_KEY },
+  headers: { Authorization: 'Bearer ' + CHAVE },
 })
 
 // Campos que pedimos para a API (assim a resposta vem menor)
@@ -59,6 +61,9 @@ export const buscarPaises = async (nome) => {
 // Mensagem amigável para cada tipo de erro da REST Countries
 export const mensagemErroPaises = (erro) => {
   if (!erro.response) return 'Sem conexão com a REST Countries. Tente novamente.'
+  if (erro.response.status === 401 && CHAVE === '') {
+    return 'Falta a chave da REST Countries: preencha VITE_RESTCOUNTRIES_KEY no .env e reinicie o npm run dev.'
+  }
   if (erro.response.status === 401) return 'Chave da REST Countries inválida (confira o .env).'
   if (erro.response.status === 403) return 'Endereço não liberado na chave da REST Countries ou limite mensal atingido.'
   if (erro.response.status === 429) return 'Muitas consultas seguidas. Aguarde alguns segundos.'

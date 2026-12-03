@@ -6,6 +6,7 @@ import ConfirmarDialogo from '../components/ConfirmarDialogo'
 import { MensagemContext } from '../context/MensagemContext'
 import { UFS } from '../interfaces/cliente'
 import { useColecao } from '../services/hooks/useColecao'
+import { listarItens } from '../services/storage'
 import { contemTexto } from '../services/formatos'
 
 const Clientes = () => {
@@ -21,6 +22,19 @@ const Clientes = () => {
     .filter((c) => uf === '' || c.uf === uf)
     .filter((c) => contemTexto(c.nome, busca) || contemTexto(c.email, busca) || contemTexto(c.cidade, busca))
     .sort((a, b) => a.nome.localeCompare(b.nome))
+
+  // Não deixa excluir cliente que comprou algum pacote
+  const pedirExclusao = (cliente) => {
+    const compras = listarItens('vendas').filter((v) => v.clienteId === cliente.id)
+    if (compras.length > 0) {
+      mostrarMensagem(
+        '"' + cliente.nome + '" tem ' + compras.length + ' compra(s) registrada(s). Exclua essas vendas antes.',
+        'erro',
+      )
+      return
+    }
+    setParaExcluir(cliente)
+  }
 
   const confirmarExclusao = () => {
     excluir(paraExcluir.id)
@@ -87,7 +101,7 @@ const Clientes = () => {
                     <Link className="botao secundario" to={'/clientes/' + cliente.id + '/editar'} onClick={limparMensagem}>
                       Editar
                     </Link>
-                    <button type="button" className="perigo" onClick={() => setParaExcluir(cliente)}>
+                    <button type="button" className="perigo" onClick={() => pedirExclusao(cliente)}>
                       Excluir
                     </button>
                   </div>

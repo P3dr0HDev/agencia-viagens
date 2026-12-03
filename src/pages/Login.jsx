@@ -2,6 +2,8 @@ import { useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Alerta from '../components/Alerta'
 import Campo from '../components/Campo'
+import Logo from '../components/Logo'
+import QuadroPartidas from '../components/QuadroPartidas'
 import { AuthContext } from '../context/AuthContext'
 import { USUARIO_DEMO } from '../services/auth'
 
@@ -41,37 +43,45 @@ const Login = () => {
   }
 
   return (
-    <main className="pagina-login">
-      <form className="cartao" onSubmit={handleSubmit} noValidate>
-        <h1>TravelManager</h1>
-        <p>Entre para gerenciar clientes, destinos e pacotes.</p>
+    <div className="pagina-login">
+      <aside className="login-vitrine">
+        <Logo tamanho={44} className="logo-claro" />
+        <p className="login-frase">Clientes, destinos e pacotes da agência num só lugar, do cadastro ao embarque.</p>
+        <QuadroPartidas limite={3} comLinks={false} />
+      </aside>
 
-        <Alerta tipo="erro" texto={mensagem} />
+      <main className="login-area">
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
+          <h1>Entrar</h1>
+          <p className="login-sub">Use seu e-mail da agência para acessar o sistema.</p>
 
-        <Campo
-          label="E-mail"
-          name="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          erro={erros.email}
-        />
-        <Campo
-          label="Senha"
-          name="senha"
-          type="password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          erro={erros.senha}
-        />
+          <Alerta tipo="erro" texto={mensagem} />
 
-        <button type="submit">Entrar</button>
+          <Campo
+            label="E-mail"
+            name="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            erro={erros.email}
+          />
+          <Campo
+            label="Senha"
+            name="senha"
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            erro={erros.senha}
+          />
 
-        <p className="dica">
-          Acesso de demonstração: <strong>{USUARIO_DEMO.email}</strong> / <strong>{USUARIO_DEMO.senha}</strong>
-        </p>
-      </form>
-    </main>
+          <button type="submit">Entrar</button>
+
+          <p className="dica">
+            Acesso de demonstração: <strong>{USUARIO_DEMO.email}</strong> / <strong>{USUARIO_DEMO.senha}</strong>
+          </p>
+        </form>
+      </main>
+    </div>
   )
 }
 

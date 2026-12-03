@@ -3,12 +3,14 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import { MensagemContext } from '../context/MensagemContext'
 import Alerta from './Alerta'
+import Icone from './Icone'
+import Logo from './Logo'
 
 const LINKS = [
-  { para: '/dashboard', texto: 'Dashboard' },
-  { para: '/clientes', texto: 'Clientes' },
-  { para: '/destinos', texto: 'Destinos' },
-  { para: '/pacotes', texto: 'Pacotes' },
+  { para: '/dashboard', texto: 'Painel', icone: 'painel' },
+  { para: '/clientes', texto: 'Clientes', icone: 'clientes' },
+  { para: '/destinos', texto: 'Destinos', icone: 'destinos' },
+  { para: '/pacotes', texto: 'Pacotes', icone: 'pacotes' },
 ]
 
 // Estrutura que se repete em todas as telas internas: cabeçalho, menu e mensagem.
@@ -25,9 +27,13 @@ const Layout = () => {
   }
 
   return (
-    <div>
+    <div className="app">
+      <a className="pular-conteudo" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+
       <header className="cabecalho">
-        <span className="marca">TravelManager</span>
+        <Logo tamanho={36} className="logo-claro" />
 
         <nav aria-label="Menu principal">
           <ul className="menu">
@@ -39,7 +45,8 @@ const Layout = () => {
                   className={({ isActive }) => (isActive ? 'ativo' : '')}
                   onClick={limparMensagem}
                 >
-                  {link.texto}
+                  <Icone nome={link.icone} />
+                  <span>{link.texto}</span>
                 </NavLink>
               </li>
             ))}
@@ -47,14 +54,18 @@ const Layout = () => {
         </nav>
 
         <div className="usuario">
-          <span>{usuario.nome}</span>
-          <button type="button" onClick={handleSair}>
-            Sair
+          <span className="usuario-avatar" aria-hidden="true">
+            {usuario.nome.charAt(0)}
+          </span>
+          <span className="usuario-nome">{usuario.nome}</span>
+          <button type="button" className="botao-sair" onClick={handleSair}>
+            <Icone nome="sair" tamanho={18} />
+            <span>Sair</span>
           </button>
         </div>
       </header>
 
-      <main className="conteudo">
+      <main id="conteudo" className="conteudo" tabIndex="-1">
         <Alerta tipo={tipo} texto={mensagem} onFechar={limparMensagem} />
         <Outlet />
       </main>

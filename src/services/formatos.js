@@ -24,9 +24,9 @@ export const formatarTelefone = (valor) => {
   return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7)
 }
 
-// 12900 -> "R$ 12900,00"
+// 12900 -> "R$ 12.900,00"
 export const formatarMoeda = (valor) => {
-  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',')
+  return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
 // "2026-12-01" -> "01/12/2026"

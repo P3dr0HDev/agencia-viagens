@@ -1,5 +1,10 @@
-/* Estilo mínimo: foco em funcionalidade, responsividade e acessibilidade.
-   Identidade visual fica para depois. */
+/* ==========================================================================
+   TravelManager — identidade visual
+   Inspirada na sinalização de aeroporto: azul-marinho das placas,
+   amarelo de embarque e uma fonte feita para ser lida de longe
+   (Atkinson Hyperlegible Next).
+   ========================================================================== */
+
 *,
 *::before,
 *::after {
@@ -7,14 +12,36 @@
 }
 
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: #1a1a1a;
-  background: #ffffff;
-  --borda: #c8c8c8;
-  --destaque: #1a5fb4;
+  /* Paleta da marca */
+  --tinta: #13243a; /* azul-marinho: menu, quadro de partidas, títulos */
+  --tinta-2: #1d3350; /* marinho mais claro para linhas do quadro */
+  --oceano: #0e6f8a; /* ação principal (botões, links) */
+  --oceano-escuro: #0a5770;
+  --sol: #f4b63f; /* amarelo de embarque: destaque e item ativo */
+  --nuvem: #eef3f8; /* fundo da aplicação */
+  --branco: #ffffff;
+
+  /* Apoio */
+  --texto: #1c2b3d;
+  --suave: #556579;
+  --linha: #d5dee8;
   --erro: #b3261e;
-  --sucesso: #1e7a34;
+  --erro-fundo: #fbeceb;
+  --sucesso: #1e7a4c;
+  --sucesso-fundo: #e8f4ee;
+  --info-fundo: #e5f1f5;
+
+  /* Forma */
+  --raio: 10px;
+  --raio-pequeno: 6px;
+  --sombra: 0 1px 2px rgb(19 36 58 / 0.06), 0 4px 16px rgb(19 36 58 / 0.05);
+
+  font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--texto);
+  background: var(--nuvem);
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -25,213 +52,106 @@ img {
   max-width: 100%;
 }
 
+h1,
+h2,
+h3 {
+  color: var(--tinta);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem);
+  font-weight: 800;
+  margin: 0 0 20px;
+}
+
+h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+a {
+  color: var(--oceano);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--oceano-escuro);
+}
+
 :focus-visible {
-  outline: 3px solid var(--destaque);
+  outline: 3px solid var(--sol);
   outline-offset: 2px;
-}
-
-button {
-  font: inherit;
-  padding: 8px 16px;
-  border: 1px solid var(--destaque);
-  border-radius: 4px;
-  background: var(--destaque);
-  color: #ffffff;
-  cursor: pointer;
-}
-
-/* ---------- Layout ---------- */
-.pular-conteudo {
-  position: absolute;
-  left: -9999px;
-}
-
-.pular-conteudo:focus {
-  left: 16px;
-  top: 8px;
-  background: #ffffff;
-  padding: 8px;
-  z-index: 10;
-}
-
-.cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--borda);
-}
-
-.marca {
-  font-weight: 700;
-  font-size: 1.125rem;
-}
-
-.menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.menu a {
-  color: inherit;
-  padding: 4px 0;
-}
-
-.menu a.ativo {
-  color: var(--destaque);
-  font-weight: 700;
-}
-
-.usuario {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.conteudo {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-/* ---------- Componentes ---------- */
-.cartao {
-  border: 1px solid var(--borda);
-  border-radius: 6px;
-  padding: 16px;
-}
-
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-
-.campo input {
-  font: inherit;
-  padding: 8px;
-  border: 1px solid var(--borda);
   border-radius: 4px;
 }
 
-.campo input[aria-invalid='true'] {
-  border-color: var(--erro);
-}
-
-.campo-erro {
-  color: var(--erro);
-}
-
-.campo-ajuda {
-  color: #555555;
-}
-
-.alerta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  border-radius: 4px;
-  border: 1px solid currentColor;
-}
-
-.alerta button {
-  background: none;
-  border: none;
-  color: inherit;
-  padding: 0 4px;
-}
-
-.alerta-erro {
-  color: var(--erro);
-}
-
-.alerta-sucesso {
-  color: var(--sucesso);
-}
-
-.alerta-info {
-  color: var(--destaque);
-}
-
-/* ---------- Telas ---------- */
-.pagina-login {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 16px;
-}
-
-.pagina-login form {
-  width: 100%;
-  max-width: 380px;
-}
-
-.pagina-login h1 {
-  margin-top: 0;
-}
-
-.pagina-login button[type='submit'] {
-  width: 100%;
-}
-
-.dica {
-  font-size: 0.875rem;
-  color: #555555;
-}
-
-.resumo {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.resumo h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.resumo-numero {
-  margin: 4px 0;
-  font-size: 2rem;
-  font-weight: 700;
-}
-
-/* ---------- Cadastros ---------- */
+/* ---------- Botões ---------- */
+button,
 a.botao {
-  display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid var(--destaque);
-  border-radius: 4px;
-  background: var(--destaque);
-  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 18px;
+  border: 1.5px solid var(--oceano);
+  border-radius: var(--raio-pequeno);
+  background: var(--oceano);
+  color: var(--branco);
   text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+button:hover,
+a.botao:hover {
+  background: var(--oceano-escuro);
+  border-color: var(--oceano-escuro);
+  color: var(--branco);
 }
 
 button.secundario,
 a.botao.secundario {
-  background: #ffffff;
-  color: var(--destaque);
+  background: var(--branco);
+  color: var(--oceano);
+  border-color: var(--linha);
+}
+
+button.secundario:hover,
+a.botao.secundario:hover {
+  background: var(--info-fundo);
+  border-color: var(--oceano);
+  color: var(--oceano-escuro);
 }
 
 button.perigo {
+  background: var(--branco);
+  border-color: var(--linha);
+  color: var(--erro);
+}
+
+button.perigo:hover {
   background: var(--erro);
   border-color: var(--erro);
+  color: var(--branco);
+}
+
+/* No diálogo de exclusão o botão de perigo é a ação principal */
+.dialogo button.perigo {
+  background: var(--erro);
+  border-color: var(--erro);
+  color: var(--branco);
+}
+
+.dialogo button.perigo:hover {
+  background: #8f1e18;
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -241,110 +161,289 @@ button:disabled {
   gap: 8px;
 }
 
-.titulo-pagina {
-  display: flex;
-  flex-wrap: wrap;
+.tabela .acoes {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.tabela .acoes button,
+.tabela .acoes a.botao {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.875rem;
+}
+
+/* ---------- Logo ---------- */
+.logo {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  color: var(--tinta);
 }
 
-.filtros {
+.logo-marca {
+  flex-shrink: 0;
+}
+
+.logo-nome {
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.logo-claro {
+  color: var(--branco);
+}
+
+/* No fundo marinho o quadrado do símbolo ganha um contorno para não sumir */
+.logo-claro .logo-marca rect {
+  stroke: rgb(255 255 255 / 0.18);
+  stroke-width: 2;
+}
+
+/* ---------- Estrutura (menu lateral + conteúdo) ---------- */
+.pular-conteudo {
+  position: absolute;
+  left: -9999px;
+}
+
+.pular-conteudo:focus {
+  left: 16px;
+  top: 8px;
+  background: var(--sol);
+  color: var(--tinta);
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: var(--raio-pequeno);
+  z-index: 30;
+}
+
+.app {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 0 16px;
+  grid-template-columns: 248px 1fr;
+  min-height: 100vh;
+  /* Pinta a coluna do menu até o fim da página, mesmo em telas compridas */
+  background: linear-gradient(to right, var(--tinta) 248px, transparent 248px);
 }
 
+.cabecalho {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 24px 16px;
+  background: var(--tinta);
+  color: var(--branco);
+}
+
+.cabecalho nav {
+  flex: 1;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--raio-pequeno);
+  color: rgb(255 255 255 / 0.78);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: var(--tinta-2);
+  color: var(--branco);
+}
+
+/* Item ativo = placa amarela de embarque */
+.menu a.ativo {
+  background: var(--sol);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.usuario-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--tinta-2);
+  color: var(--sol);
+  font-weight: 800;
+}
+
+.usuario-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.botao-sair {
+  min-height: 34px;
+  padding: 4px 10px;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.25);
+  color: var(--branco);
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+
+.botao-sair:hover {
+  background: var(--tinta-2);
+  border-color: var(--branco);
+}
+
+.conteudo {
+  width: 100%;
+  max-width: 1120px;
+  padding: 40px clamp(16px, 4vw, 48px) 64px;
+}
+
+.conteudo:focus {
+  outline: none;
+}
+
+/* ---------- Componentes ---------- */
+.cartao {
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 20px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.campo label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--tinta);
+}
+
+.campo input,
 .campo select,
 .campo textarea {
   font: inherit;
-  padding: 8px;
-  border: 1px solid var(--borda);
-  border-radius: 4px;
-  background: #ffffff;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio-pequeno);
+  background: var(--branco);
+  color: var(--texto);
+  transition: border-color 0.15s;
 }
 
+.campo input:hover,
+.campo select:hover,
+.campo textarea:hover {
+  border-color: #b3c1d1;
+}
+
+.campo input:focus-visible,
+.campo select:focus-visible,
+.campo textarea:focus-visible {
+  outline: 3px solid rgb(14 111 138 / 0.25);
+  outline-offset: 0;
+  border-color: var(--oceano);
+}
+
+.campo input[aria-invalid='true'],
 .campo select[aria-invalid='true'],
 .campo textarea[aria-invalid='true'] {
   border-color: var(--erro);
 }
 
-.contagem {
-  color: #555555;
-  margin: 0 0 8px;
+.campo textarea {
+  resize: vertical;
 }
 
-.tabela-container {
-  overflow-x: auto;
+.campo-erro {
+  color: var(--erro);
+  font-weight: 500;
 }
 
-.tabela {
-  width: 100%;
-  border-collapse: collapse;
+.campo-ajuda {
+  color: var(--suave);
 }
 
-.tabela caption {
-  position: absolute;
-  left: -9999px;
-}
-
-.tabela th,
-.tabela td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--borda);
-  vertical-align: middle;
-}
-
-.tabela-vazia {
-  padding: 16px;
-  border: 1px dashed var(--borda);
-  border-radius: 6px;
-}
-
-.formulario {
-  max-width: 800px;
-}
-
-.formulario fieldset {
-  border: 1px solid var(--borda);
-  border-radius: 6px;
-  margin: 0 0 16px;
-  padding: 12px 16px 4px;
-}
-
-.grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0 16px;
-}
-
-.linha-cep {
+.alerta {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: flex-start;
-  gap: 0 12px;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--raio-pequeno);
+  border-left: 4px solid currentColor;
+  font-weight: 500;
 }
 
-.linha-cep button {
-  margin-top: 30px;
+.alerta button {
+  min-height: auto;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
-.linha-cep .carregando {
-  margin-top: 36px;
+.alerta-erro {
+  color: var(--erro);
+  background: var(--erro-fundo);
+}
+
+.alerta-sucesso {
+  color: var(--sucesso);
+  background: var(--sucesso-fundo);
+}
+
+.alerta-info {
+  color: var(--oceano-escuro);
+  background: var(--info-fundo);
 }
 
 .carregando {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--suave);
 }
 
 .carregando-icone {
   width: 16px;
   height: 16px;
-  border: 2px solid var(--borda);
-  border-top-color: var(--destaque);
+  border: 2px solid var(--linha);
+  border-top-color: var(--oceano);
   border-radius: 50%;
   animation: girar 0.8s linear infinite;
 }
@@ -355,75 +454,579 @@ button:disabled {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .carregando-icone {
-    animation: none;
-  }
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-/* Fundo escuro que cobre a tela atrás da caixa de confirmação */
+/* Fundo escuro atrás da caixa de confirmação */
 .dialogo-fundo {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(19 36 58 / 0.55);
   z-index: 20;
 }
 
 .dialogo {
   width: 100%;
-  max-width: 420px;
-  padding: 16px;
-  background: #ffffff;
-  border: 1px solid var(--borda);
-  border-radius: 6px;
+  max-width: 440px;
+  padding: 24px;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: 0 20px 50px rgb(19 36 58 / 0.3);
 }
 
 .dialogo h2 {
   margin-top: 0;
 }
 
-/* Celular: tabela vira lista de cartões e filtros empilham. */
+.dialogo .acoes {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* ---------- Quadro de partidas (elemento marcante da marca) ---------- */
+.quadro {
+  background: var(--tinta);
+  color: var(--branco);
+  border-radius: var(--raio);
+  padding: 20px 20px 8px;
+}
+
+.quadro-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--sol);
+  font-size: 1.05rem;
+}
+
+.quadro-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quadro-linha {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto 9rem;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 8px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+a.quadro-linha {
+  border-radius: var(--raio-pequeno);
+}
+
+a.quadro-linha:hover {
+  background: var(--tinta-2);
+  color: var(--branco);
+}
+
+.quadro-data {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--sol);
+}
+
+.quadro-destino {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quadro-cidade {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.quadro-pacote {
+  color: rgb(255 255 255 / 0.68);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quadro-preco {
+  font-weight: 700;
+}
+
+.quadro-status {
+  justify-self: end;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.quadro-status-perto {
+  background: var(--sol);
+  border-color: var(--sol);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.quadro-vazio {
+  margin: 0 0 12px;
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* ---------- Login ---------- */
+.pagina-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.login-vitrine {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 48px clamp(24px, 5vw, 72px);
+  background: var(--tinta);
+  color: var(--branco);
+}
+
+.login-frase {
+  max-width: 26ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* No login o quadro fica sobre o mesmo fundo marinho, então ganha só uma moldura */
+.login-vitrine .quadro {
+  padding: 16px 16px 4px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.login-vitrine .quadro-linha {
+  grid-template-columns: 4rem 1fr 8.5rem;
+}
+
+.login-vitrine .quadro-preco {
+  display: none;
+}
+
+.login-area {
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  background: var(--branco);
+}
+
+.login-form {
+  width: 100%;
+  max-width: 380px;
+}
+
+.login-form h1 {
+  margin-bottom: 4px;
+}
+
+.login-sub {
+  margin: 0 0 28px;
+  color: var(--suave);
+}
+
+.login-form button[type='submit'] {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.dica {
+  margin-top: 24px;
+  padding: 12px 14px;
+  border-radius: var(--raio-pequeno);
+  background: var(--nuvem);
+  font-size: 0.875rem;
+  color: var(--suave);
+}
+
+/* ---------- Painel ---------- */
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.painel h1 {
+  margin-bottom: 4px;
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resumo-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 18px 20px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.resumo-icone {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio-pequeno);
+  background: var(--info-fundo);
+  color: var(--oceano);
+}
+
+.resumo-link {
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.resumo-link:hover {
+  text-decoration: underline;
+}
+
+.resumo-numero {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumo-novo {
+  font-size: 0.875rem;
+}
+
+/* Indicadores do painel: clientes, vendidos e disponíveis */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indicador {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 20px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.indicador .resumo-icone {
+  grid-row: span 2;
+}
+
+.indicador-titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--suave);
+}
+
+.indicador-numero {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.indicador-detalhe,
+.indicador-link {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
+
+.indicador-detalhe {
+  color: var(--texto);
+}
+
+.indicador-link {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* O indicador de disponíveis usa o amarelo de embarque */
+.indicador-disponiveis .resumo-icone {
+  background: var(--sol);
+  color: var(--tinta);
+}
+
+.ultimas-vendas {
+  padding: 20px;
+}
+
+.ultimas-vendas h2 {
+  margin-top: 0;
+}
+
+/* ---------- Vendas e vagas ---------- */
+.selo {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.selo-disponivel {
+  background: var(--sucesso-fundo);
+  color: var(--sucesso);
+}
+
+.selo-esgotado {
+  background: var(--erro-fundo);
+  color: var(--erro);
+}
+
+.vendas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 28px 0;
+}
+
+.vendas h2 {
+  margin: 0;
+}
+
+.formulario-venda {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(120px, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.formulario-venda .campo {
+  margin: 0;
+}
+
+/* alinha o botão com os campos (o rótulo ocupa a primeira linha) */
+.formulario-venda button {
+  margin-top: 1.75rem;
+}
+
+.campo-vagas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.campo-vagas .campo {
+  margin: 0;
+}
+
+.campo-rotulo {
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.vagas-ilimitadas {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--linha);
+  border-radius: var(--raio-pequeno);
+  color: var(--suave);
+  font-weight: 700;
+}
+
+.marcar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.marcar input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--oceano);
+}
+
+/* Aviso "* Valor saindo de ..." que acompanha o preço */
+.aviso-valor {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.card-vagas {
+  margin: 0;
+}
+
 @media (max-width: 640px) {
-  .filtros {
+  .formulario-venda {
     grid-template-columns: 1fr;
   }
 
-  .tabela thead {
-    position: absolute;
-    left: -9999px;
-  }
-
-  .tabela tr {
-    display: block;
-    border: 1px solid var(--borda);
-    border-radius: 6px;
-    margin-bottom: 12px;
-    padding: 8px;
-  }
-
-  .tabela td {
-    display: block;
-    border: none;
-    padding: 4px 0;
-  }
-
-  .tabela td::before {
-    content: attr(data-titulo) ': ';
-    font-weight: 700;
+  .formulario-venda button {
+    margin-top: 0;
   }
 }
 
-/* ---------- Destinos ---------- */
-.bandeira {
-  width: 40px;
-  height: auto;
-  border: 1px solid var(--borda);
+/* ---------- Listas e cadastros ---------- */
+.titulo-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.titulo-pagina h1 {
+  margin: 0;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0 16px;
+  padding: 20px 20px 4px;
+  margin-bottom: 12px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.filtros-pacotes {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.tabela td[data-titulo='Vagas'] {
+  white-space: nowrap;
+}
+
+.limpar-filtros {
+  margin-bottom: 20px;
+}
+
+.contagem {
+  color: var(--suave);
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.tabela-container {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+
+.tabela caption {
+  position: absolute;
+  left: -9999px;
+}
+
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--linha);
   vertical-align: middle;
 }
 
+.tabela th {
+  background: #f6f9fc;
+  color: var(--suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabela tbody tr:hover td {
+  background: #f8fbfd;
+}
+
+.tabela td a:not(.botao) {
+  font-weight: 700;
+}
+
+.tabela-vazia {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--suave);
+  background: var(--branco);
+  border: 1.5px dashed var(--linha);
+  border-radius: var(--raio);
+}
+
+.formulario {
+  max-width: 820px;
+}
+
+.formulario fieldset {
+  margin: 0 0 20px;
+  padding: 20px 20px 4px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.formulario legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  font-weight: 800;
+  color: var(--tinta);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+
+.linha-cep,
 .linha-busca {
   display: flex;
   flex-wrap: wrap;
@@ -435,19 +1038,30 @@ button:disabled {
   flex: 1 1 260px;
 }
 
+.linha-cep button,
 .linha-busca button {
-  margin-top: 30px;
+  margin-top: 29px;
 }
 
+.linha-cep .carregando,
 .linha-busca .carregando {
-  margin-top: 36px;
+  margin-top: 40px;
+}
+
+/* ---------- Destinos ---------- */
+.bandeira {
+  width: 36px;
+  height: auto;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--linha);
+  vertical-align: middle;
 }
 
 .pais-selecionado {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .pais-selecionado .bandeira {
@@ -457,79 +1071,84 @@ button:disabled {
 .resultados-pais {
   display: grid;
   gap: 8px;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
 
 .resultados-pais button {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 12px;
   width: 100%;
   text-align: left;
+  background: var(--branco);
+  color: var(--texto);
+  border-color: var(--linha);
+  font-weight: 500;
 }
 
-/* Celular: botões ao lado dos campos (CEP, país) descem sem o recuo do label. */
-@media (max-width: 640px) {
-  .linha-busca button,
-  .linha-cep button {
-    margin-top: 0;
-    margin-bottom: 12px;
-  }
-
-  .linha-busca .carregando,
-  .linha-cep .carregando {
-    margin-top: 0;
-    margin-bottom: 12px;
-  }
+.resultados-pais button:hover {
+  background: var(--info-fundo);
+  border-color: var(--oceano);
+  color: var(--tinta);
 }
 
 /* ---------- Pacotes ---------- */
-.visualmente-oculto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.filtros-pacotes {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-.limpar-filtros {
-  margin-bottom: 12px;
-}
-
 .destino-celula {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .destino-escolhido {
-  margin-bottom: 12px;
-}
-
-.campo textarea {
-  resize: vertical;
+  margin-bottom: 16px;
 }
 
 .duracao {
   margin-top: 0;
+  color: var(--suave);
+}
+
+.detalhe {
+  margin-bottom: 28px;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--linha);
+}
+
+.dados dt {
+  color: var(--suave);
+}
+
+.dados dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.preco {
+  font-size: 1.4rem;
+  font-weight: 800 !important;
+  color: var(--tinta);
 }
 
 .previsao-atual {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
+  font-size: 1.05rem;
 }
 
 .previsao-dias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
-  margin: 0 0 4px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0 0 8px;
   padding: 0;
   list-style: none;
 }
@@ -538,45 +1157,330 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px;
+  padding: 12px;
   font-size: 0.875rem;
 }
 
+.previsao-temp {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Telas largas: os 7 dias da previsão numa linha só */
+@media (min-width: 1200px) {
+  .previsao-dias {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
 .previsao-data {
-  font-weight: 700;
-  text-transform: capitalize;
+  font-weight: 800;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
 }
 
-.detalhe {
-  margin-bottom: 16px;
+/* ---------- 404 ---------- */
+.nao-encontrado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 480px;
+  padding-top: 40px;
 }
 
-.dados {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
+.nao-encontrado h1,
+.nao-encontrado p {
   margin: 0;
 }
 
-.dados dt {
-  font-weight: 700;
-}
+/* ---------- Tablet: menu vira barra no topo ---------- */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+    background: none;
+  }
 
-.dados dd {
-  margin: 0;
-}
+  .cabecalho {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 12px 16px;
+  }
 
-.preco {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
+  .cabecalho nav {
+    order: 3;
+    flex-basis: 100%;
+  }
 
-@media (max-width: 640px) {
-  .dados {
+  .menu {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .menu a {
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .usuario {
+    margin-left: auto;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .usuario-nome {
+    display: none;
+  }
+
+  .conteudo {
+    padding-top: 28px;
+  }
+
+  .pagina-login {
     grid-template-columns: 1fr;
   }
 
-  .dados dd {
-    margin-bottom: 8px;
+  .login-vitrine {
+    padding: 32px 24px;
+    gap: 20px;
   }
+
+  .login-vitrine .quadro {
+    display: none;
+  }
+
+  .login-area {
+    place-items: start center;
+    padding-top: 32px;
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  .menu a {
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    font-size: 0.8rem;
+  }
+
+  .menu li {
+    flex: 1;
+  }
+
+  .quadro-linha {
+    grid-template-columns: 3.6rem 1fr;
+    gap: 4px 12px;
+  }
+
+  .quadro-preco,
+  .quadro-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .filtros {
+    grid-template-columns: 1fr;
+  }
+
+  /* Tabela vira lista de cartões */
+  .tabela {
+    border: none;
+    background: none;
+  }
+
+  .tabela thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .tabela tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: var(--branco);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+  }
+
+  .tabela td {
+    display: block;
+    border: none;
+    padding: 3px 0;
+  }
+
+  .tabela tbody tr:hover td {
+    background: none;
+  }
+
+  .tabela td::before {
+    content: attr(data-titulo) ': ';
+    color: var(--suave);
+    font-size: 0.85rem;
+  }
+
+  .tabela td[data-titulo='Ações'] {
+    padding-top: 10px;
+  }
+
+  .tabela td[data-titulo='Ações']::before {
+    content: none;
+  }
+
+  .linha-busca button,
+  .linha-cep button {
+    margin-top: 0;
+    margin-bottom: 16px;
+  }
+
+  .linha-busca .carregando,
+  .linha-cep .carregando {
+    margin-top: 0;
+    margin-bottom: 16px;
+  }
+
+  .dados {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .dados dd {
+    margin-bottom: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  .carregando-icone {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- Cards turísticos (desafio opcional) ---------- */
+.barra-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.barra-lista .contagem {
+  margin: 0;
+}
+
+.alternar-visao {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-pequeno);
+}
+
+.alternar-visao button {
+  min-height: 34px;
+  padding: 4px 14px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--suave);
+  font-weight: 500;
+}
+
+.alternar-visao button:hover {
+  background: var(--nuvem);
+  border-color: transparent;
+  color: var(--tinta);
+}
+
+.alternar-visao button[aria-pressed='true'] {
+  background: var(--tinta);
+  color: var(--branco);
+  font-weight: 700;
+}
+
+.cards-turisticos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.card-turistico {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.card-topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.card-bandeira {
+  width: 56px;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--linha);
+}
+
+.card-cidade {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.card-pais {
+  margin: 0;
+  color: var(--suave);
+}
+
+/* Faixa da temperatura no estilo das placas: marinho com texto amarelo */
+.card-clima {
+  margin: 16px 0;
+  padding: 8px 12px;
+  border-radius: var(--raio-pequeno);
+  background: var(--tinta);
+  color: var(--sol);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-pacote {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.card-periodo {
+  margin: 0 0 16px;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.card-preco {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--tinta);
+}
+
+.card-preco span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--suave);
 }
