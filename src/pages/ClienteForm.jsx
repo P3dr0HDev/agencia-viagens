@@ -51,6 +51,8 @@ const ClienteForm = () => {
   const consultarCep = async (valor) => {
     setErroCep('')
     setAvisoCep('')
+    // Uma nova consulta substitui o erro antigo do CEP vindo do "Cadastrar"
+    setErros((atual) => ({ ...atual, cep: undefined }))
 
     const numeros = somenteDigitos(valor)
     if (numeros.length !== 8) {
@@ -156,7 +158,7 @@ const ClienteForm = () => {
               placeholder="00000-000"
               value={cep}
               onChange={handleCepChange}
-              erro={erros.cep || erroCep}
+              erro={erroCep || erros.cep}
               ajuda="O endereço é preenchido automaticamente pelo ViaCEP."
             />
             <button type="button" className="secundario" onClick={() => consultarCep(cep)} disabled={carregandoCep}>

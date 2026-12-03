@@ -3,7 +3,7 @@
 Equipe 04 • Agência de viagens • Desafio React: seis empresas (Senac Criciúma, ADS 3ª fase, 2026/2).
 Referência máxima: `Trabalho.pdf` (slides 06, 09, 10, 11 e 12).
 
-> Status: **rascunho** — itens marcados com ❓ dependem de decisão da equipe.
+> Status: **sistema concluído**; falta a apresentação em sala.
 
 ---
 
@@ -29,23 +29,23 @@ Uma agência precisa organizar **destinos** e **pacotes turísticos**, além dos
 - [x] Aproveitar os dados retornados
 
 ### Interface e persistência
-- [ ] Layout responsivo e acessível
-- [ ] Componentes reutilizáveis
-- [ ] LocalStorage para dados fictícios (sem backend, sem banco)
+- [x] Layout responsivo e acessível
+- [x] Componentes reutilizáveis
+- [x] LocalStorage para dados fictícios (sem backend, sem banco)
 
 ### Demonstrações exigidas
 - [x] Consultar um país e mostrar a previsão do tempo associada a um destino
 - [x] Cadastrar um cliente, informar o CEP e preencher o endereço automaticamente
 
 ### Desafio opcional
-- [ ] Cards turísticos com bandeira, temperatura e preço
+- [x] Cards turísticos com bandeira, temperatura e preço (Pacotes → "Cards")
 
 ### Entregáveis
-- [ ] Slides PPTX ou PDF (roteiro de 12 tópicos — slide 11)
-- [ ] Repositório GitHub
-- [ ] README com instruções de execução
-- [ ] Documentação das APIs
-- [ ] Identificação das contribuições
+- [x] Slides PPTX ou PDF (roteiro de 12 tópicos — slide 11): `docs/TravelManager-Seminario.pptx`
+- [x] Repositório GitHub
+- [x] README com instruções de execução
+- [x] Documentação das APIs: `docs/APIS.md`
+- [x] Identificação das contribuições
 - [ ] Demonstração em sala (10 min slides + 10 min demo + 5 min perguntas)
 
 ## 3. Tecnologias (obrigatórias)
@@ -89,8 +89,13 @@ Por ser uma variável `VITE_`, ela vai para o código do navegador: aceitável a
 { id, pais, paisCodigo, cidade, moedaCodigo, moedaNome, moedaSimbolo, bandeiraUrl, latitude, longitude, criadoEm }
 
 // travel:pacotes
-{ id, nome, destinoId, dataInicio, dataFim, duracaoDias, preco, descricao, criadoEm }
-// duracaoDias calculado a partir do período
+{ id, nome, destinoId, dataInicio, dataFim, preco, origem, vagas, descricao, criadoEm }
+// origem = cidade de saída usada no preço (aviso "Para outras localizações, consultar valor")
+// duração calculada a partir do período
+
+// travel:vendas
+{ id, pacoteId, clienteId, pessoas, valorTotal, data, criadoEm }
+// vagas disponíveis = vagas do pacote − pessoas já vendidas (vagas: null = ilimitadas)
 
 // travel:sessao
 { usuario: { nome, email }, logadoEm }
@@ -103,14 +108,14 @@ Primeira execução popula dados fictícios (seed) para a demonstração.
 ```
 /login                      pública
 /                           → /dashboard
-/dashboard                  protegida — resumo + cards turísticos (opcional)
+/dashboard                  protegida — clientes, pacotes vendidos e disponíveis + próximas partidas + últimas vendas
 /clientes                   lista + busca + filtros
 /clientes/novo | /:id/editar
 /destinos                   lista + busca + filtro por moeda/país
 /destinos/novo | /:id/editar
-/pacotes                    lista + busca + filtros (destino, faixa de preço, período)
+/pacotes                    lista ou cards turísticos + busca + filtros (destino, faixa de preço, período)
 /pacotes/novo  | /:id/editar
-/pacotes/:id                detalhe com previsão do tempo
+/pacotes/:id                detalhe com vagas, registro de vendas e previsão do tempo
 *                           404
 ```
 
@@ -145,7 +150,8 @@ agencia-viagens/
 4. **Clientes** — CRUD + ViaCEP.
 5. **Destinos** — CRUD + REST Countries.
 6. **Pacotes** — CRUD + Open-Meteo + tela de detalhe.
-7. **Dashboard** — contadores + cards (bandeira, temperatura, preço).
+7. **Dashboard** — clientes, pacotes vendidos e pacotes disponíveis.
+8. **Vendas** — vagas por pacote, registro e exclusão de vendas no detalhe do pacote.
 8. **Qualidade** — responsividade, acessibilidade (labels, foco, contraste, `aria-live`), revisão de validações.
 9. **Entrega** — README, documentação das APIs, contribuições, slides.
 
@@ -158,14 +164,15 @@ agencia-viagens/
 | Linguagem | JavaScript; `interfaces/` guarda formatos de objeto e validações |
 | Repositório | `github.com/P3dr0HDev/agencia-viagens` (este repositório) |
 | Equipe | Anthony Custódia, Júlia Dimas, Pedro Ribeiro, Rian Lima |
-| Visual | Sem identidade visual por enquanto: foco em sistema funcional; CSS mínimo, responsivo e acessível |
+| Visual | Identidade inspirada na sinalização de aeroporto: azul-marinho, amarelo de embarque, fonte Atkinson Hyperlegible Next e logo de rota (origem → destino). Elemento de destaque: quadro "Próximas partidas" no login e no painel |
 
 ### Notas de implementação
 - REST Countries v5: a busca `q` também casa com outros campos (ex.: "fra" na moeda "Franc") e vem em ordem
   alfabética; o app pede até 100 resultados e ordena pela semelhança do nome do país (pt/inglês).
-- Nome da moeda exibido em português via `Intl.DisplayNames` do navegador (a API devolve em inglês).
+- Nome da moeda exibido como a API envia (em inglês).
 - Ao salvar um destino, a cidade é localizada pela Open-Meteo Geocoding (valida a cidade e guarda lat/long).
 - Destino usado em algum pacote não pode ser excluído.
+- Pacote ou cliente com venda registrada não pode ser excluído (exclua as vendas antes).
 
-- Pacote é **catálogo** da agência (não vinculado a cliente); reservas ficam como melhoria futura.
+- Pacote é **catálogo** da agência; a ligação com o cliente é a **venda** (cliente + pacote + pessoas). "Vendido" é o pacote com pelo menos uma venda; "disponível" é o que ainda não partiu e tem vaga.
 - Pacotes de exemplo usam datas relativas ao dia da primeira execução, para estarem sempre no futuro.

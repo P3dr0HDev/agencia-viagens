@@ -1,5 +1,5 @@
 // Funções para salvar os cadastros no LocalStorage do navegador.
-// Cada cadastro fica em uma chave: "travel:clientes", "travel:destinos" e "travel:pacotes".
+// Cada cadastro fica em uma chave: "travel:clientes", "travel:destinos", "travel:pacotes" e "travel:vendas".
 const PREFIXO = 'travel:'
 
 // Lê a lista salva (ou uma lista vazia se ainda não existir nada)

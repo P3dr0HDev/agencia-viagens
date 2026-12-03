@@ -1,3 +1,9 @@
+// Cidade de onde a agência calcula o preço dos pacotes (pode ser trocada em cada pacote)
+export const SAIDA_PADRAO = 'Criciúma (SC)'
+
+// Aviso que acompanha o preço: o valor vale só para a cidade de saída
+export const avisoValor = (origem) => '* Valor saindo de ' + (origem || SAIDA_PADRAO) + '. Para outras localizações, consultar valor.'
+
 // Formato de um pacote turístico (catálogo da agência: aponta para um destino, não para um cliente)
 export const PACOTE_VAZIO = {
   nome: '',
@@ -5,6 +11,8 @@ export const PACOTE_VAZIO = {
   dataInicio: '',
   dataFim: '',
   preco: '',
+  origem: SAIDA_PADRAO,
+  vagas: '',
   descricao: '',
 }
 
@@ -46,9 +54,11 @@ export const descreverDuracao = (dias) => {
 
 // Retorna um objeto com as mensagens de erro. Objeto vazio = tudo certo.
 // "novo" = inclusão (na alteração aceita pacote que já começou).
-export const validarPacote = (pacote, novo) => {
+// "vendidas" = vagas já vendidas (o total de vagas não pode ficar menor que isso).
+export const validarPacote = (pacote, novo, vendidas = 0) => {
   const erros = {}
   const preco = Number(pacote.preco)
+  const vagas = Number(pacote.vagas)
 
   if (pacote.nome.trim() === '') erros.nome = 'Informe o nome do pacote.'
   else if (pacote.nome.trim().length < 3) erros.nome = 'O nome precisa ter pelo menos 3 letras.'
@@ -64,6 +74,14 @@ export const validarPacote = (pacote, novo) => {
 
   if (pacote.preco === '') erros.preco = 'Informe o preço.'
   else if (!(preco > 0)) erros.preco = 'O preço deve ser maior que zero.'
+
+  if (pacote.origem.trim() === '') erros.origem = 'Informe a cidade de saída.'
+
+  if (pacote.vagas === null) {
+    // vagas ilimitadas: nada a validar
+  } else if (pacote.vagas === '') erros.vagas = 'Informe o número de vagas.'
+  else if (!Number.isInteger(vagas) || vagas < 1) erros.vagas = 'As vagas devem ser um número inteiro maior que zero.'
+  else if (vagas < vendidas) erros.vagas = 'Já foram vendidas ' + vendidas + ' vaga(s); o total não pode ser menor.'
 
   return erros
 }

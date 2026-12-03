@@ -58,6 +58,23 @@ export const buscarPrevisao = async (latitude, longitude) => {
   }
 }
 
+// Só a temperatura de agora (usada nos cards turísticos)
+export const buscarTemperaturaAtual = async (latitude, longitude) => {
+  const resposta = await previsao.get('/forecast', {
+    params: {
+      latitude: latitude,
+      longitude: longitude,
+      current: 'temperature_2m,weather_code',
+      timezone: 'auto',
+    },
+  })
+
+  return {
+    temperatura: resposta.data.current.temperature_2m,
+    codigo: resposta.data.current.weather_code,
+  }
+}
+
 // Traduz o código do tempo da Open-Meteo (tabela WMO) para texto
 export const descreverTempo = (codigo) => {
   if (codigo === 0) return 'Céu limpo'

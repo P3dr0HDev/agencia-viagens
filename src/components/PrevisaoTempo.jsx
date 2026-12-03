@@ -47,9 +47,8 @@ const PrevisaoTempo = ({ destino }) => {
           <li key={dia.data} className="cartao">
             <span className="previsao-data">{formatarData(dia.data).slice(0, 5)}</span>
             <span>{descreverTempo(dia.codigo)}</span>
-            <span>
-              Mín. {Math.round(dia.minima)} °C / Máx. {Math.round(dia.maxima)} °C
-            </span>
+            <span className="previsao-temp">Máx. {Math.round(dia.maxima)} °C</span>
+            <span className="previsao-temp">Mín. {Math.round(dia.minima)} °C</span>
           </li>
         ))}
       </ul>
