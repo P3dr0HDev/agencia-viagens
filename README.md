@@ -95,5 +95,5 @@ src/
 |---|---|
 | Anthony Custódia | Base do projeto, login simulado, cadastros de clientes (ViaCEP) e destinos (REST Countries + Open-Meteo), cadastro de pacotes com previsão do tempo, simplificação do código |
 | Júlia Dimas | Em dupla: identidade visual (logo, cores, tipografia, quadro de partidas), painel com clientes, pacotes vendidos e disponíveis, vendas e vagas (incluindo vagas ilimitadas), cidade de saída com aviso no preço, cards turísticos, documentação das APIs, slides do seminário |
-| Pedro Ribeiro | Criação do repositório e estrutura inicial com Vite |
+| Pedro Ribeiro | DevOps, Criação do repositório e estrutura inicial com Vite |
 | Rian Lima | Em dupla: identidade visual (logo, cores, tipografia, quadro de partidas), painel com clientes, pacotes vendidos e disponíveis, vendas e vagas (incluindo vagas ilimitadas), cidade de saída com aviso no preço, cards turísticos, documentação das APIs, slides do seminário |
